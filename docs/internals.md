@@ -1,22 +1,17 @@
 # Internals
 
-The finer mechanics behind [How it works](./how-it-works.md). None of this is
-required to use `para`, but it explains behavior you'll observe.
+This page describes workspace metadata, project identity, and stored state. See
+[How it works](./how-it-works.md) for the architecture.
 
-## Incus is the database
+## Workspace metadata
 
-There is no para registry. Each `para-<name>` container records its own
-identity (owning project, routes, domain) in its Incus config at `up` time,
-and its IP in its `eth0` device. One `incus list` returns all of it as columns,
-so para keeps no second copy and can't drift from one.
+Each `para-<name>` container stores its project, routes, and domain in Incus
+configuration, and its IP in the `eth0` device configuration. `para` reads this
+metadata directly with `incus list`.
 
-Two consequences:
-
-- **`para ls` needs Incus reachable.** Everything else does too, so this costs
-  nothing in practice.
-- **The generated Caddyfile is machine-wide by construction.** It's built from
-  Incus, so it lists every para workspace on the box regardless of which
-  project generated it. That's what makes one Caddy correct across projects.
+- `para ls` requires a reachable Incus daemon.
+- The generated Caddyfile includes workspaces from every project on the machine,
+  regardless of which project generated it.
 
 ## The shared home volume
 
@@ -51,6 +46,5 @@ checkout never orphans its workspaces.
 | Workspace identity | the container's own Incus config |
 | Shared home volume | Incus volume `para-home-<project>` |
 
-para never changes your config behind your back. It seeds the file from a
-commented template the first time you run `para config edit`, and after that
-it's yours.
+`para config edit` creates the user config from a commented template on first
+use. Later runs open the existing file for you to edit.

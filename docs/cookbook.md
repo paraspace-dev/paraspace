@@ -1,13 +1,13 @@
 # Cookbook
 
-Recipes for the things projects keep needing. Each one is a fragment for your
-`.paraspace/`. See [Project setup](./project-setup.md) for how the pieces fit
-together, and [Hooks](./hooks.md) for the contract they run under.
+Use these recipes in your project's `.paraspace/` directory. See [Project
+setup](./project-setup.md) for initial setup and [Hooks](./hooks.md) for hook
+requirements.
 
 ## Authenticate `gh` during provisioning
 
 `gh` keeps its login under `~/.config/gh`. Link that to the shared volume and
-one `gh auth login` covers every workspace of the project, permanently.
+one `gh auth login` shares the session across the project's workspaces.
 
 ```sh
 # .paraspace/layers/project/hooks/provision
@@ -23,9 +23,8 @@ if ! gh auth status >/dev/null 2>&1; then
 fi
 ```
 
-The `PARA_NONINTERACTIVE` guard matters. `para up` runs hooks with a tty only
-when there's a human on both ends, and `gh auth login` hangs forever without
-one. Prompt when you can, warn when you can't, and never block.
+Set `PARA_NONINTERACTIVE=1` in unattended runs to skip the login prompt and
+print a warning. `gh auth login` requires interactive input.
 
 To have `gh` upload the workspace key for you instead of printing it:
 
@@ -35,13 +34,11 @@ gh ssh-key add ~/.ssh/id_ed25519.pub --title "para $PARA_PROJECT_NAME ($PARA_HOS
 
 That needs the `admin:public_key` scope, so add
 `--scopes admin:public_key` to the `gh auth login` above. The bundled `gh`
-layer does this behind `PARA_GH_AUTH=1` at the `git` layer's `git:before`
-point. Read its hook for the version with the retry marker and error handling
-filled in.
+layer provides this setup when you set `PARA_GH_AUTH=1`.
 
 ## Share an agent's session
 
-Same shape as `gh`. Link whatever directory the tool keeps state in:
+Link the tool's session directory to the shared volume:
 
 ```sh
 mkdir -p "$PARA_SHARED/claude"
@@ -73,8 +70,8 @@ and updates with the package. See [Layers](./layers.md).
 
 ## Pre-pull images so the first boot is fast
 
-`para` forwards every `PARA_*` to your image build, so a key it has never heard
-of gets there anyway. Declare the tags in your `.paraspace/env`:
+Declare image tags in `.paraspace/env`. Custom `PARA_*` variables are forwarded
+to image-build hooks:
 
 ```sh
 : "${PARA_PREPULL_IMAGES:=postgres:17-alpine redis:8-alpine}"
@@ -133,9 +130,9 @@ for route in $PARA_ROUTES; do
 done
 ```
 
-## A workspace with no HTTP
+## Disable HTTP routing
 
-A worker, a queue consumer, a bare box to poke at. Declare no routes:
+Set `PARA_ROUTES` to an empty string:
 
 ```sh
 PARA_ROUTES=""
@@ -146,8 +143,7 @@ site, and `para ls` shows no URL.
 
 ## Add a `para` verb
 
-Anything your team types often. Drop an executable in
-`.paraspace/layers/project/commands/`:
+Add an executable for a common task under `.paraspace/layers/project/commands/`:
 
 ```sh
 #!/usr/bin/env bash
@@ -159,7 +155,7 @@ exec "$PARA_BIN" sh "$1" -c 'docker compose logs -f --tail=100'
 `chmod +x` it and `para logs ws1` works. It runs on the host with every
 `PARA_*` exported. See [Commands](./commands.md#project-commands).
 
-## A monorepo with more than one service set
+## Run selected services in a monorepo
 
 If you don't want every sub-project booting in every workspace, there are two
 ways to avoid it.
@@ -199,14 +195,14 @@ if [ -f "$PROFILE_FILE" ]; then PARA_PROFILE="$(cat "$PROFILE_FILE")"; fi
 docker compose --profile "$PARA_PROFILE" up -d --wait
 ```
 
-`PARA_PROFILE=docs para up ws1` sets that workspace's profile, and a later
-`para up ws1` reconverges the same one.
+`PARA_PROFILE=docs para up ws1` sets that workspace's profile, and a later `para
+up ws1` updates the same workspace.
 
 For a verb rather than an env var, a
 `.paraspace/layers/project/commands/docs` that exports `PARA_PROFILE=docs` and
 runs `exec "$PARA_BIN" up "$@"` gives you `para docs ws1`.
 
-## Point two projects at one credential store
+## Share credentials between projects
 
 Give them the same volume name (`: "${PARA_VOLUME:=para-home-acme}"`) and both
 projects' workspaces mount the same `/para/shared`. Only do that where you'd be

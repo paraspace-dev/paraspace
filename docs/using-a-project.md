@@ -27,10 +27,10 @@ in the repository; check the paths in `.paraspace/stack`. If layers are missing,
 para image build
 ```
 
-Every workspace you create is a clone of one base image, so build it once before
-your first `para up`, and give it several minutes. Build again when the
-project's image hooks change, and once more if you move to a machine with a
-different CPU architecture. See [The image contract](./image.md).
+Build the base image before your first `para up`. This can take several minutes.
+Each workspace is a clone of that image. Build again when the project's image
+hooks change, and once more if you move to a machine with a different CPU
+architecture. See [The image contract](./image.md).
 
 ## Launch a workspace
 
@@ -52,8 +52,8 @@ that key to your Git host and continue. See
 para sh ws1
 ```
 
-You land in a shell in the clone, where you can run your editor, your coding
-agent, the tests, and the project's own commands.
+The shell starts in the clone. Run your editor, coding agent, tests, or project
+commands there.
 
 ## Open the application
 
@@ -91,6 +91,6 @@ See [Commands](./commands.md) for the full reference.
 
 ## Next
 
-[Running coding agents](./agents.md) covers the parallel-development workflow
-this is built for. [Workspace URLs](./urls.md) explains routing, custom
-domains, and certificate trust.
+[Running coding agents](./agents.md) covers working on several tasks at once.
+[Workspace URLs](./urls.md) explains routing, custom domains, and certificate
+trust.

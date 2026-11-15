@@ -1,9 +1,8 @@
 # The env file
 
-`.paraspace/env` is your project's config, the few `PARA_*` variables
-`para` itself reads. It is **sourced as bash** and follows the
-[precedence](#precedence) rules. Most vars have a sensible default, so leave out
-the ones you don't need.
+`.paraspace/env` contains your project's `PARA_*` settings. It is **sourced as
+bash** and follows the [precedence](#precedence) rules. Most variables have a
+default, so leave out the ones you don't need.
 
 Every value is a **scalar**. An array is not forwarded to your hooks (it
 arrives as its first element), so write a list as a delimited string. See
@@ -11,8 +10,8 @@ arrives as its first element), so write a list as a delimited string. See
 
 ## A minimal env file
 
-Everything has a safe default, and optional layers may propose settings they can
-infer, so the env file scaffolded by `para init` has one line:
+`para init` creates an env file with one line. Layers may add settings they can
+infer from the project:
 
 ```sh
 PARA_CONTRACT=1
@@ -47,7 +46,7 @@ the Docker layer propose it from a resolved Compose model when `para init` or
 
 Anything else you set is [forwarded to your hooks](#your-own-vars) untouched.
 
-## The ones with subtleties
+## Configuration details
 
 ### `PARA_ROUTES`
 
@@ -64,28 +63,22 @@ Caddy proxies each site to that port on the workspace container. The listener
 can be a Docker container, a runit service under `svdir`, a process started by
 your boot hook, or anything else bound there. Routing has no Docker dependency.
 
-The order is **`sub:port`**, so left is where you arrive and right is where it
-goes, the same direction as `docker -p` and `ssh -L`.
+Each **`sub:port`** entry maps a subdomain to a port in the workspace.
 
 Commas, spaces, tabs and newlines all separate entries, so a long list can go
 one route per line. [Hooks](./hooks.md#the-environment-para-injects) see one
 normalized space-separated list.
 
-`caddy validate` runs before every reload, so any configuration issues
-fail loudly.
-
-Empty means this workspace serves no HTTP, which is what a worker or a bare box
-wants. `para ls` shows no URL, `$PARA_URL` is empty in your hooks, and
-`para doctor` mentions it in case you didn't mean it. Only a **bare port**
-creates `https://<name>.$PARA_DOMAIN`, so a subdomain-only list has no apex
-site.
+An empty value disables HTTP routing, for example for a worker workspace. `para
+ls` shows no URL, `$PARA_URL` is empty in your hooks, and `para doctor` mentions
+it in case you didn't mean it. Only a **bare port** creates
+`https://<name>.$PARA_DOMAIN`, so a subdomain-only list has no apex site.
 
 ### `PARA_STACK`
 
 `PARA_STACK` is derived from `.paraspace/stack` on every invocation and cannot
-be overridden by a declaration in `.paraspace/env`. Comments and blank lines
-are dropped, whitespace is trimmed, and the result contains one resolved
-directory path per line in the order listed.
+be overridden in `.paraspace/env`. It contains one resolved directory path
+per line, in stack order.
 
 It holds host paths on the host and guest paths in the guest. Hooks can read it
 to inspect the composition. See [Layers](./layers.md) for the stack file.
@@ -102,27 +95,25 @@ Any Incus image works as a base (`images:debian/13`, `images:voidlinux`,
 `images:alpine/edge`, …), and para defaults to `images:voidlinux`, which is what
 the bundled `base/void` layer and the other bundled layers target.
 
-The bootstrap is one `sh -c` line run in the builder before your `image-build`
-hook. Its job is to leave **bash** in the image, since para runs that hook with
-`bash`. para fills it in from the base you name:
+The bootstrap command runs through `sh -c` before the `image-build` hooks.
+It must install **bash** if the base image lacks it, because `para` runs those
+hooks with bash. `para` selects a default command from the base image name:
 
 | Base contains | Bootstrap |
 |---|---|
 | `voidlinux` | `xbps-install -Syu xbps bash` (Void's bundled xbps is a snapshot too stale to install against, so it refreshes itself first) |
 | `alpine` | `apk add --no-cache bash` |
-| anything else | empty, so declare your own. Debian and Ubuntu ship bash but no package index, so a hook that installs anything wants `apt-get update` |
+| anything else | empty, so declare your own. Debian and Ubuntu ship bash but no package index, so run `apt-get update` before installing packages in a hook |
 
-A base that needs nothing declares `PARA_IMAGE_BOOTSTRAP=""`, and that survives:
-para fills in an **unset** value, never an empty one. `para image build` prints
-the line it runs.
+Set `PARA_IMAGE_BOOTSTRAP=""` to skip bootstrap. `para` supplies a default only
+when the value is **unset**.
 
 ### `PARA_ORIGIN`
 
-The repo each workspace clones. para never acts on it, but it defaults it to
-`git remote get-url origin` in your project checkout, so a `.paraspace/` living
-in the repo it describes doesn't declare it at all. The lookup walks up from
-`$PARA_PROJECT_DIR` the way git does, so a `.paraspace/` in a monorepo
-subdirectory resolves to the monorepo's origin.
+The repository URL passed to provisioning hooks. By default, `para` reads it
+with `git remote get-url origin` from `$PARA_PROJECT_DIR`. Omit this setting
+when workspaces should clone the current repository. For a `.paraspace/`
+directory in a monorepo subdirectory, Git returns the monorepo's origin.
 
 Declare it to clone a different repo, and expect the
 [provision hook](./hooks.md#provision) to refuse when there's neither a
@@ -133,17 +124,18 @@ it resolved to.
 
 The workspace user para runs hooks and `para sh` as, and chowns every pushed
 file to. Your `hooks/image-build` creates that user, and gets all three in its
-environment. If you change them, **rebuild the image**, or the chowns land on a
-uid with no passwd entry and the shared volume becomes unwritable.
+environment. If you change them, **rebuild the image**, or pushed files may
+belong to a UID with no passwd entry and the shared volume may become
+unwritable.
 
 ## Your own vars
 
 Any `PARA_FOO` you set reaches your hooks, project commands and image build
-untouched, which is how a project declares its own knobs (`PARA_GH_AUTH` in the
-`gh` layer, or `PARA_PREPULL_IMAGES` in the `docker` layer). See
-[Hooks](./hooks.md#the-environment-para-injects), and
-[One workspace, a custom env var](./cookbook.md#one-workspace-a-custom-env-var)
-for varying one per workspace.
+untouched. Use this to define project settings (`PARA_GH_AUTH` in the `gh`
+layer, or `PARA_PREPULL_IMAGES` in the `docker` layer). See
+[Hooks](./hooks.md#the-environment-para-injects), and [One workspace, a custom
+env var](./cookbook.md#one-workspace-a-custom-env-var) for varying one per
+workspace.
 
 > 💡 `para` never clones anything. It resolves and forwards `PARA_ORIGIN` and
 > `PARA_CLONE_BRANCH`; the bundled `git` layer is one provision hook that acts
@@ -165,16 +157,15 @@ PARA_CLONE_DIR=src                 # "I insist"
 PARA_ROUTES="${PARA_ROUTES-3000}"  # same, but the environment can set it empty
 ```
 
-Write a key the second way and `PARA_DOMAIN=other.test para up ws` wins for
-that one run. The scaffolded env states `PARA_CONTRACT=1` flatly, because a
-contract pin the environment can move cannot refuse a mismatch.
+Write a key the second way and `PARA_DOMAIN=other.test para up ws` wins for that
+one run. The scaffolded env uses an unconditional `PARA_CONTRACT=1` assignment
+so the environment cannot override the project's contract requirement.
 
 ## User config vs. the env file
 
-Some knobs describe *your box*, not the project, so they belong in
-`$XDG_CONFIG_HOME/para/config`. Open it with `para config edit`, which creates
-it from a commented template on first use. It's sourced bash with the same two
-idioms.
+Machine-specific settings belong in `$XDG_CONFIG_HOME/para/config`. Open it with
+`para config edit`, which creates it from a commented template on first use.
+It's sourced bash with the same two idioms.
 
 | Var | Default | What it does |
 |---|---|---|
@@ -184,6 +175,6 @@ idioms.
 | `PARA_IP_LO` / `PARA_IP_HI` | `200` / `249` | the band static IPs are allocated from |
 | `PARA_CADDY_ADMIN` | Caddy's default | give para's Caddy its own admin address when something else has `localhost:2019` |
 
-Nothing stops you putting a project var here, but a box-wide
-`PARA_PROJECT_NAME` or `PARA_ROUTES` applies to *every* project on the machine,
-which is rarely what you want. `para doctor` says so when it sees one.
+You can also set project variables here, but a machine-wide `PARA_PROJECT_NAME`
+or `PARA_ROUTES` applies to *every* project on the machine, which is rarely what
+you want. `para doctor` says so when it sees one.

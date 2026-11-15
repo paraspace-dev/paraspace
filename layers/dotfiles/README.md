@@ -13,7 +13,7 @@ The image hook installs the tools these files use. The provision hook seeds
 editable state once on the shared volume, then links it into each workspace.
 Existing seeds are never replaced.
 
-The layer owns `$PARA_SHARED/dotfiles/zshrc`, `nvim`, `nvim-data`, `tmux`,
+The layer stores its files under `$PARA_SHARED/dotfiles/zshrc`, `nvim`, `nvim-data`, `tmux`,
 `claude`, `claude.json`, and `bin/open-url`. It links those paths to
 `~/.zshrc`, `~/.config/nvim`, `~/.local/share/nvim`, `~/.config/tmux`,
 `~/.claude`, and `~/.claude.json`. A real directory at one of those home paths

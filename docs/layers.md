@@ -4,15 +4,13 @@ A layer is a directory that contributes project setup to a ParaSpace workspace.
 It may hold `hooks/`, `skel/`, `commands/`, and a `configure` script, and every
 part is optional.
 
-Its hooks run in stack order, against the contract in [Hooks](./hooks.md). Its
-seed files sit in `skel/`, where its own hooks reach them at
-`$PARA_LAYER_DIR/skel`, and anything in `commands/` becomes a
-[project command](./commands.md).
+Its hooks run in stack order, against the contract in [Hooks](./hooks.md). Hooks
+access seed files through `$PARA_LAYER_DIR/skel`. Executables in `commands/`
+become [project commands](./commands.md).
 
 On every `para up`, the resolved layers are pushed into the workspace fresh at
-`~/.paraspace/stack/<layer name>`. Symlinks are followed on the push, so a
-package installed with `npm link` or `bun link` lands as real files in the
-guest. See [Hooks](./hooks.md) for the guest layout.
+`~/.paraspace/stack/<layer name>`. Symlinks are followed, so packages installed with
+`npm link` or `bun link` also work. See [Hooks](./hooks.md) for the guest layout.
 
 ## The stack file
 
@@ -33,14 +31,14 @@ cat .paraspace/stack
 ${EDITOR:-vi} .paraspace/stack
 ```
 
-The list composes from top to bottom, and each line resolves against the project
-root. Blank lines and `#` comments are skipped, and surrounding whitespace and
-trailing slashes are trimmed, so you can document a non-obvious entry in place.
-Every path in the list has to be a directory that already exists.
+Hooks run in the listed layer order. Paths resolve against the project root. Blank
+lines and `#` comments are skipped, and surrounding whitespace and trailing
+slashes are trimmed, so you can document a non-obvious entry in place. Every
+path in the list has to be a directory that already exists.
 
-The paths are literal. Nothing searches for layer names, resolves packages at
-runtime, or normalizes equivalent paths, so in a hoisted monorepo write the path
-that is true for this project, such as `../../node_modules/...`.
+Paths are literal; ParaSpace does not look up layer names or normalize
+equivalent paths at runtime. In a hoisted monorepo, use the path relative to
+this project, such as `../../node_modules/...`.
 
 Check the resolved stack order with:
 
@@ -168,5 +166,5 @@ script derives `PARA_ROUTES` and `PARA_PREPULL_IMAGES` from a resolved Compose
 model.
 
 A failing configure script stops the chain with that layer's exit status. Fix
-the layer, then rerun `para add` to converge. Configure scripts never run during
-`para up`, so starting a workspace never rewrites files you committed.
+the layer, then rerun `para add`. Configure scripts never run during `para up`,
+so layer configuration does not rewrite `.paraspace/env` during workspace startup.

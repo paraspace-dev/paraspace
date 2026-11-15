@@ -1,22 +1,17 @@
 # Why ParaSpace
 
-Every coding task gets an entire, disposable copy of your project, with its own
-services and its own URL on your machine. Run several agents or pursue several
-experiments at once, each in its own workspace, without them stepping on each
-other.
+Each task gets a disposable copy of your project, including its services and
+URL. Run several agents or experiments in separate workspaces on your machine.
 
 ## The problem
 
-Two agents on one checkout contend for the same working tree, branch state,
-database, and ports. One of them runs a migration, reseeds the database, or
-reconfigures a service, and every other task breaks under it.
+Two agents on one checkout share the working tree, branch state, database, and
+ports. A migration, database reset, or service change can disrupt another task.
 
-Worktrees give each task its own files but share everything else. Full clones
-need their own services, ports, and env before they will run, so you end up
-maintaining several copies of "how do I boot this thing" anyway. Write that
-boot procedure once, as code in the repo, and para stamps out as many running
-copies as you want. [Prior art](./prior-art.md) covers the alternatives in
-depth.
+Worktrees separate files but leave service isolation to you. Full clones also
+need their own services, ports, and environment configuration. ParaSpace lets
+you define that setup once in the repository and reuse it for each workspace.
+[Prior art](./prior-art.md) compares the alternatives.
 
 ## One workspace = one container
 
@@ -70,8 +65,6 @@ The `dotfiles` layer provides `para claude`. Add it to a project with:
 ```sh
 para add dotfiles
 ```
-
-The layer supplies that command rather than the `para` engine.
 
 ## Next
 

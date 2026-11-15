@@ -23,5 +23,5 @@ the `docker` layer and let it propose routes from Compose when the required
 host tools are present. Routes remain ordinary Caddy-to-workspace mappings;
 Docker is not involved once they have been declared.
 
-The scaffold is a starting point you own after `para init`; the layers above
-stay where npm put them and update with the package.
+Edit the scaffolded project files as needed. Bundled layers remain under
+`node_modules` and update with the package.

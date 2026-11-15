@@ -165,19 +165,24 @@ Banned words:
 
 ### Quality bar
 
-The bar is that someone who has never read the source can do the thing the page
-is about. These rules are the prose version of **House style** above, and each
-one was a mess that a full rewrite had to clean up.
+Readers should be able to complete the page's task without reading the source.
 
-- **Write for the reader's job, not the code's shape.** If a paragraph's
-  grammatical subject is `para`, try rewriting it with the reader as the
-  subject and see if it survives. "Let me tell you what the code does" is the
-  smell; "here is how you get unstuck" is the target.
-- **Behavior, not the reasoning that produced it.** A reference entry says what
-  a thing does, what it defaults to, who reads it, and what breaks if you get
-  it wrong. Why it was *designed* that way goes in `plans/`, and the page does
-  not link to it. (`env.md` spent forty lines justifying route validation the
-  engine no longer performs; that is what this rule is for.)
+- **Require a concrete reader benefit.** Include a detail only if it helps the
+  intended reader use, configure, extend, or troubleshoot ParaSpace. Before
+  keeping a paragraph, identify the decision or action it supports. If removing
+  it would change neither, delete it. Accuracy alone does not justify inclusion.
+- **Delete unnecessary ideas before polishing sentences.** Do not translate
+  incidental branches, loops, helper calls, cleanup steps, or logging differences
+  into prose just because they appear in the code. For example, omit the note
+  that an undefined hook point prints nothing while an undefined plain hook
+  prints a message. Preserve requirements, failure conditions, and consequences
+  that readers need to act correctly. Apply this test to reference and internals
+  pages too; do not move filler there to keep it.
+- **State behavior directly.** Name the actual actor and action. Write
+  "`para` runs each layer's hook", not "a hook name runs". Task headings should
+  name the action and its scope, such as "Disable HTTP routing". Do not replace
+  unnecessary detail with a metaphor, a vague summary, or invented rationale.
+
 - **A doc links to other docs.** `plans/` is a working note that gets deleted,
   and it ships in neither the tarball nor the site, so a link to one is a dead
   link for every reader who isn't in the repo. If a page needs something a plan
@@ -230,9 +235,6 @@ size. It serves as both the navbar logo and the favicon. Editing it means
 rerunning `bin/site-icons`, which renders the PNGs that Safari and iOS need,
 and committing what that writes.
 
-**Both the mark and the poster split their circles at 0.62 diameters**, so the
-overlap is the same shape at 16px and at 540px. The number came from measuring
-Mastercard's artwork, and it lands within a rounding of 1/φ (0.618), which is
-about as good a reason as a ratio gets. Moving it means moving `--dx` in
-`Poster.vue` and the centres in `public/logo.svg` together, or the diagram
-starts saying two different things about how much two workspaces share.
+The mark and poster use a circle separation of 0.62 diameters. If you change
+that ratio, update both `--dx` in `Poster.vue` and the circle centres in
+`public/logo.svg`.

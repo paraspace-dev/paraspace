@@ -1,22 +1,20 @@
 # Workspace URLs
 
-Out of the box, a workspace named `my-feature` is served at
-`https://my-feature.paraspace.dev:8443`, with no DNS setup, no privileged ports
-and no configuration. Three things you may want to change:
+With an apex route configured, a workspace named `my-feature` uses
+`https://my-feature.paraspace.dev:8443` by default. You can:
 
-- the certificate has to be [trusted once](#trusting-the-certificate);
-- the **`:8443`** can [go away](#removing-the-port);
-- **`paraspace.dev`** can be [your own domain](#using-your-own-domain).
+- [trust the local certificate authority](#trusting-the-certificate);
+- [remove the port from URLs](#removing-the-port);
+- [use your own domain](#using-your-own-domain).
 
 ## Trusting the certificate
 
 `para`'s Caddy issues each workspace a certificate from its own local CA, so
 browsers distrust them until that CA's root is in your trust store.
 
-**Usually this is already done.** Caddy tries to install its root the first
-time it needs one, prompting for your password. On macOS that lands in the
-system keychain, and you may never think about it again. If Caddy couldn't (it
-was running unprivileged, or you dismissed the prompt), install it by hand:
+Caddy tries to install its root certificate when it first issues a certificate,
+prompting for your password. On macOS it uses the system keychain. If that
+installation fails or you dismiss the prompt, install the root manually:
 
 ```sh
 caddy trust    # once per machine
@@ -25,10 +23,9 @@ caddy trust    # once per machine
 That covers the system store and your host NSS db, which is enough for Firefox
 and natively-packaged Chrome/Chromium.
 
-This is the main reason `para`'s Caddy runs on the **host** rather than inside
-a workspace. One CA, trusted once, and every workspace you ever create gets a
-certificate your browser already accepts. A per-workspace proxy would mean a
-new root to trust each time.
+All workspaces use the host's Caddy instance and share its certificate
+authority. Once you trust that CA, new workspaces need no additional certificate
+setup.
 
 > [!IMPORTANT]
 > **Chrome installed via Flatpak won't see that root.** It's sandboxed away

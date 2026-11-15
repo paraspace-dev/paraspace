@@ -1,16 +1,10 @@
 # What is ParaSpace?
 
-ParaSpace gives every task its own full, isolated copy of a project's entire
-stack, so several coding agents can work at once without stepping on each other.
-
-Each workspace is a local unprivileged system container with its own clone, its
-own running services, a static bridge IP, and its own `https://<name>.<domain>`
-URL.
-
-[Incus](https://linuxcontainers.org/incus/) runs the containers.
-[Caddy](https://caddyserver.com/) runs on your host and points each workspace's
-hostname at its bridge IP. Everything about how your project gets set up inside
-a workspace lives in a `.paraspace/` directory at your repo root.
+ParaSpace runs each task in a local, unprivileged system container with its own
+clone, services, bridge IP, and `https://<name>.<domain>` URL.
+[Incus](https://linuxcontainers.org/incus/) runs the containers, and
+[Caddy](https://caddyserver.com/) routes requests from the host. Your
+repository's `.paraspace/` directory defines workspace setup.
 
 ## Where to start
 
@@ -21,36 +15,30 @@ a workspace lives in a `.paraspace/` directory at your repo root.
   `.paraspace/`
 - [Running coding agents](./agents.md) in parallel
 - [Why ParaSpace](./why.md) explains the approach
-- [How it works](./how-it-works.md) and the mental model
+- [How it works](./how-it-works.md) explains the architecture
 
 **I want to add ParaSpace to my repo.**
 
-- [Add ParaSpace to a project](./project-setup.md) starts at `para init`, then
-  walks the pieces that make a project para-enabled, the
-  [env file](./env.md), the [layers](./layers.md), the [hooks](./hooks.md), the
-  [image](./image.md), and any [commands](./commands.md#project-commands) you
-  want to add
-- [Layers](./layers.md) let you add a ready-made piece of that setup instead of
-  writing it yourself
-- [The Cookbook](./cookbook.md) has recipes for the common ones
-- [Prior art](./prior-art.md) compares the alternatives, including when to pick
-  something else
+- [Add ParaSpace to a project](./project-setup.md) covers initial setup
+- [Layers](./layers.md) explains reusable setup components
+- [Cookbook](./cookbook.md) has recipes for common project requirements
+- [Prior art](./prior-art.md) compares alternative approaches
 
 **Something is broken.** [Troubleshooting](./troubleshooting.md) starts at
 `para doctor` and explains what its checks mean.
 
 ## Reference
 
-- [Commands](./commands.md) covers the full CLI surface, project commands, and
+- [Commands](./commands.md) covers the CLI, project commands, and
   shell completion.
 - [The env file](./env.md) lists every key `para` reads from a project's
   `.paraspace/env`.
 - [Hooks](./hooks.md) defines the `provision`/`boot`/`image-build` contract and
   the environment `para` injects.
-- [Hook points](./hook-points.md) shows how to run a hook point of your own,
-  and how one name resolves to more than one script.
-- [Layers](./layers.md) covers the layer shape, the stack file, `para add`, and
-  customizing a packaged layer.
+- [Hook points](./hook-points.md) explains how to define and call custom hooks,
+  including hooks implemented by several layers.
+- [Layers](./layers.md) covers layer directories, the stack file, `para add`,
+  and customizing a packaged layer.
 - [Publishing plugins](./plugins.md) is for authors who want to ship layers as
   an npm package (`paraspace-plugin-*`).
 - [The image contract](./image.md) says what a base image must provide, and how

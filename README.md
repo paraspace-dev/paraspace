@@ -5,11 +5,10 @@
 [![lint](https://github.com/paraspace-dev/paraspace/actions/workflows/lint.yml/badge.svg)](https://github.com/paraspace-dev/paraspace/actions/workflows/lint.yml)
 [![License: MIT](https://img.shields.io/npm/l/paraspace.svg)](./LICENSE)
 
-`para` runs any number of full, isolated copies of your project side by side on
-your own machine. Each workspace is an unprivileged [Incus] system container
-with its own clone, its own running services, and its own
-`https://<name>.<domain>` URL, so several coding agents (or you) can build, run
-and break things in parallel without colliding.
+`para` runs isolated copies of your project side by side on your machine. Each
+workspace is an unprivileged [Incus] system container with its own clone,
+services, and `https://<name>.<domain>` URL. You and your coding agents can work
+on separate tasks without sharing a checkout, database, or ports.
 
 ## Documentation
 

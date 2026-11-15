@@ -4,9 +4,8 @@ A ParaSpace plugin is an npm package that ships layers for other projects to
 add. Name the package `paraspace-plugin-<vendor>`, where `<vendor>` is the
 name users will type with `para add`.
 
-For example, publish `paraspace-plugin-acme` to let consumers add
-`acme/web` or `acme/base/node`. You publish a plugin; consumers compose its
-layers into their stack.
+For example, publish `paraspace-plugin-acme` to let consumers add `acme/web` or
+`acme/base/node`. Consumers add the plugin's layers to their stack.
 
 ## Package your layers
 
@@ -36,12 +35,11 @@ Build each layer as described in [Layers](./layers.md). Keep a `README.md` in
 each layer. The bundled layer READMEs show what to cover, namely what a layer
 installs, which base it targets, and the `PARA_*` settings it reads.
 
-Write your hooks against the contract in [Hooks](./hooks.md). They run in stack
-order, so yours can assume every layer above it has already run. To act at a
-moment another layer exposes, fill that layer's hook point. The bundled git
-layer opens `git:before` during provision, for instance, and the bundled gh
-layer fills it to authorize the shared SSH key. See
-[Hook points](./hook-points.md).
+Write hooks according to the contract in [Hooks](./hooks.md). For each hook,
+`para` runs implementations in stack order. To run code when another layer
+calls a custom hook, define a hook with that name. For example, the git layer
+calls `git:before` during provisioning. The gh layer defines `hooks/git:before`
+to authorize the shared SSH key. See [Hook points](./hook-points.md).
 
 To give consumers a `para` verb, add `commands/<verb>` with a `# summary: ...`
 line for `para --help`. See [Commands](./commands.md).
@@ -56,9 +54,8 @@ provides the reference example.
 
 ## Declare the contract you target
 
-Publishing makes the layer layout and its hook behavior part of the contract
-your users depend on. State in the plugin README which `PARA_CONTRACT` your
-layers target. The current contract is `1`.
+State in the plugin README which `PARA_CONTRACT` your layers target. The current
+contract is `1`.
 
 Read [Contract versioning](./versioning.md) before deciding how to communicate
 compatibility changes.
@@ -98,5 +95,5 @@ Vendor shorthand applies only to packages named `paraspace-plugin-*`.
 vendor shorthand. Add one of their layers by full path, such as
 `node_modules/@paraspace/x/layers/y`.
 
-Please don't publish unscoped `paraspace-*` names without `-plugin-`. Nothing
-enforces that; it is a request.
+By convention, reserve unscoped `paraspace-*` names without `-plugin-` for
+official packages.

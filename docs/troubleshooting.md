@@ -150,8 +150,7 @@ Docker](https://linuxcontainers.org/incus/docs/main/howto/network_bridge_firewal
 
 ### macOS: `incus daemon unreachable`
 
-Incus runs inside a Colima VM there. `colima start --runtime incus`, then
-re-run.
+On macOS, start the Colima VM with `colima start --runtime incus`, then retry.
 
 ## The project
 
@@ -197,8 +196,8 @@ para sh <name> -c 'ss -ltnp'
 
 ### `this project targets para contract N, but this para provides 1`
 
-A globally-updated `para` met a project pinned to an older contract, and refused
-rather than misbehaving. See [Contract versioning](./versioning.md).
+The running `para` and the project declare different contract versions. See
+[Contract versioning](./versioning.md).
 
 ### `para sh -c` fails on a minimal image
 

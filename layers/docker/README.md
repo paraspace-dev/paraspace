@@ -34,10 +34,10 @@ adding the layer for a manual override. Re-adding the layer reruns inspection bu
 does not duplicate declarations.
 
 During boot it runs `docker compose up -d --wait --wait-timeout 300` when the
-clone contains a Compose file. To run something once the stack is answering,
-add `hooks/boot:after` to a layer. `para` runs this hook point after every
-layer's `boot` hook on every boot, whether or not this layer found a Compose
-file. See [hook points](https://paraspace.dev/docs/hook-points).
+clone contains a Compose file. To run a command after services start, add
+`hooks/boot:after` to a layer. `para` runs this hook point after every layer's
+`boot` hook on every boot, whether or not this layer found a Compose file. See
+[hook points](https://paraspace.dev/docs/hook-points).
 
 Routes are ordinary Caddy-to-workspace-port mappings and do not otherwise
 depend on Docker.
@@ -46,8 +46,8 @@ Set `PARA_PREPULL_IMAGES` in the project's .paraspace/env to a space-separated l
 images to bake into the workspace image. Nested Docker needs an Incus `dir`
 pool, or another pool backed by ext4, so it can use overlayfs.
 
-The image hook ends by opening the `docker:after` [hook
-point](https://paraspace.dev/docs/hook-points), so a `hooks/docker:after` of
-yours installs into an image where the daemon already answers. It also leaves
+The image hook calls `docker:after` once Docker is running. Define
+`hooks/docker:after` to install tools that need the daemon. See
+[Hook points](https://paraspace.dev/docs/hook-points). It also leaves
 `/etc/paraspace/points/docker` in the image, which a `provision` hook can test
 when it must refuse rather than proceed without Docker.

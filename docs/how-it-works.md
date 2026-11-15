@@ -6,7 +6,7 @@ workspace.
 
 See [Why ParaSpace](./why.md) for the reasons behind this design.
 
-## The shape
+## Architecture
 
 ```
        browser                     terminal
@@ -30,13 +30,12 @@ See [Why ParaSpace](./why.md) for the reasons behind this design.
 ```
 
 Each workspace is an unprivileged Incus **system** container with a static IP on
-the Incus bridge. Whatever the project runs inside (bare processes or nested
-containers) binds its usual ports on that IP, so workspaces never collide with
-each other or with the host, and nothing gets remapped.
+the Incus bridge. Processes and nested containers use their usual ports on that
+IP without conflicting with other workspaces or the host.
 
 Open the workspace URL in a browser or use `para sh` to enter its shell.
 
-## The pieces
+## Components
 
 - Caddy runs on the host, terminates TLS for the `*.<domain>` wildcard, and
   reverse-proxies each workspace's routes to its container IP. `para` generates
@@ -54,10 +53,9 @@ Open the workspace URL in a browser or use `para sh` to enter its shell.
   Nothing project-specific lives in `para` itself. See the [hook
   contract](./hooks.md) and [Layers](./layers.md).
 
-There is no ParaSpace daemon or database. `para` stores workspace identity
-in Incus container metadata.
-`para up` starts what it needs, including Caddy. Besides the Incus daemon, that
-Caddy is the only para-related process on your host.
+There is no ParaSpace daemon or database. `para` stores workspace identity in
+Incus container metadata. `para up` starts what it needs, including Caddy. Incus
+and Caddy are the only ParaSpace services on the host.
 
 ## macOS adds a VM
 
@@ -71,8 +69,8 @@ else changes.
 
 - [Internals](./internals.md) covers self-describing workspaces, the shared
   volume, machine-global names, and where state lives.
-- [Commands](./commands.md) covers the full surface, and how a project adds
-  verbs of its own.
+- [Commands](./commands.md) lists the CLI commands and explains how a project adds
+  its own.
 
 [Incus]: https://linuxcontainers.org/incus/
 [Caddy]: https://caddyserver.com/

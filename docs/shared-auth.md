@@ -1,8 +1,8 @@
 # Shared authentication
 
-Every workspace of a project mounts the same volume at `/para/shared`. Whatever
-your provision hook links out of it, every workspace inherits, so you sign in
-once per project instead of once per workspace.
+Every workspace of a project mounts the same volume at `/para/shared`. Provision
+hooks can link credentials from this volume into each workspace, so you sign in
+once per project.
 
 That covers anything with a credential on disk: your VCS, `gh` or `glab`, an
 agent CLI's session, an npm or PyPI token, or a cloud CLI profile.
@@ -28,14 +28,13 @@ Recipes for the common ones are in the [Cookbook](./cookbook.md).
 
 ## Version control over SSH
 
-Workspaces clone and push over the network, so your host has to trust a key.
-The bundled `git` layer generates **one key per project**, on that project's
-shared volume and labelled `para-<project>-<hostname>`, so you can grant it only
-what this project needs and revoke it without touching anything else.
+For SSH cloning and pushing, your Git host must authorize the workspace key. The
+bundled `git` layer generates **one key per project**, on that project's shared
+volume and labelled `para-<project>-<hostname>`, so you can grant it only what
+this project needs and revoke it without touching anything else.
 
-Nothing about this is git-specific. A Mercurial, Fossil or Subversion project
-wants the same thing: a key on the shared volume, and whatever config file that
-tool reads linked into `$HOME`.
+Other version-control tools can also store keys on the shared volume and link
+their configuration into `$HOME`.
 
 ### First run
 
@@ -56,8 +55,7 @@ it, and **pauses** so you can authorize it:
 `Permission denied (publickey)`, authorize the key and re-run.
 
 The `git` layer also ships a [project command](./commands.md#project-commands)
-that re-prints it. It is a file in the layer's `commands/`, rather than a
-`para` built-in:
+that re-prints it. Run it with:
 
 ```sh
 para key

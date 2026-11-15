@@ -1,79 +1,63 @@
 # Prior art
 
-Isolated-workspace-per-task is a crowded idea, and it got more crowded during
-2026. This page places ParaSpace among the alternatives and, more usefully,
-names the ones you should pick instead.
-
-> Descriptions here come from each project's own docs at the time of writing.
-> This is a categorisation, not a feature audit. The space moves fast, so check
-> current docs before deciding on the strength of a row.
+This page compares ParaSpace with other ways to isolate development tasks.
+Descriptions reflect each project's documentation at the time of writing; check
+current documentation before choosing a tool.
 
 ## The general approaches
 
 ### A worktree per task
 
-`git worktree` gives each task its own checkout sharing one object database.
-**[par](https://github.com/coplane/par)** is this approach made ergonomic, with
-a worktree plus a persistent tmux session per task, and a `.par.yaml` that
-copies the gitignored files into each new one. No relation to ParaSpace, despite
-the name.
+`git worktree` gives each task its own checkout while sharing one Git object
+database. [par](https://github.com/coplane/par) adds a persistent tmux session
+per task and a `.par.yaml` file for copying gitignored files into new worktrees.
+It is unrelated to ParaSpace.
 
-Free, instant, and the right answer when your work is *only* editing files. It
-doesn't carry `.gitignore`d state, so each worktree needs its `.env` and its
-data recreated; running stacks still collide on ports and databases; and
-whatever runs there runs as you, on your host, with your keys in reach.
+Worktrees suit tasks that only edit files. Each worktree still needs its own
+`.env`, data, and service configuration to avoid port and database conflicts.
+Processes run as your host user with access to that user's files and
+credentials.
 
 ### Port offsets and compose overrides
 
-Deconflict the ports and you can run two stacks at once. It works, at the cost
-of a growing pile of per-task configuration that every contributor has to
-understand, and it solves nothing about isolation.
+Assigning different ports lets several application stacks run at once. Each task
+needs its own configuration, and port separation alone does not isolate
+processes or credentials.
 
 ### A devcontainer per branch
 
-[Dev Containers](https://containers.dev/) give you a reproducible toolchain per
-repo, and every major editor speaks the format. Reach for one if a consistent
-toolchain is the problem you actually have.
-
-Spawning them per branch, which is what parallel agent work needs, is
-[where they get awkward][perevillega], because the spec is built around one
-container per repo rather than N live at once.
+[Dev Containers](https://containers.dev/) define reproducible development
+toolchains supported by many editors. Running several branches at once requires
+additional setup; [this account][perevillega] describes the challenges.
 
 ### A VM per task
 
-Lima, Multipass, Vagrant, or plain QEMU. The strongest isolation on this page,
-and genuinely the right call if you're running something you actively distrust.
-The cost is that each VM reserves its RAM and CPU whether or not it's busy, so
-a laptop affords two or three.
+Lima, Multipass, Vagrant, and QEMU can provide a separate virtual machine for
+each task. VMs offer stronger isolation than containers that share a host
+kernel, with higher resource costs that limit how many can run on a laptop.
 
 ### Cloud development environments
 
-[Coder](https://coder.com/) (self-hosted, Terraform-defined workspaces) and
-[Gitpod](https://www.gitpod.io/) / [GitHub
-Codespaces](https://github.com/features/codespaces) (hosted). Built for teams,
-with central policy, identical provisioning for everyone, and access from a
-Chromebook.
+[Coder](https://coder.com/) provides self-hosted, Terraform-defined workspaces.
+[Gitpod](https://www.gitpod.io/) and [GitHub
+Codespaces](https://github.com/features/codespaces) offer hosted workspaces.
+These tools support centrally managed environments and remote access.
 
-If you need governance across an organisation, use one of these, because
-ParaSpace has no control plane and no notion of a team. What you pay is a bill
-that runs while your own machine idles, and an interface mediated by a browser
-or a remote-IDE tunnel.
+ParaSpace has no team control plane. Consider a cloud development environment
+when you need organization-wide policy or access from devices that cannot run
+workspaces locally. Account for hosting costs and remote connectivity.
 
 ### Agent sandbox services
 
 [Daytona](https://www.daytona.io/), [E2B](https://e2b.dev/),
-[Modal](https://modal.com/), [Northflank](https://northflank.com/) and
-[Docker's `sbx`](https://www.docker.com/) target the newer shape of ephemeral
-sandboxes an agent drives through an SDK, sold per second.
-
-The right tool when the *agent* is the product, when code runs on behalf of
-your users and has to be someone else's liability. Overkill when the agent is
-just you, working on your own repo, on hardware you already own.
+[Modal](https://modal.com/), [Northflank](https://northflank.com/), and
+[Docker's `sbx`](https://www.docker.com/) provide environments for agents to run
+code through an API or SDK. Consider this approach when your application runs
+code on behalf of users.
 
 ## Tools that combine checkout and runtime isolation
 
-This is ParaSpace's actual peer group, local tools that give each task both its
-own files and its own place to run them.
+These local tools provide separate files and runtimes for each task.
 
 - **[Container Use](https://github.com/dagger/container-use)** (Dagger) calls
   itself "containerized environments for coding agents". A fresh container per
@@ -82,17 +66,15 @@ own files and its own place to run them.
   containers rather than system containers.
 - **[Sculptor](https://github.com/imbue-ai/sculptor)** (Imbue) gives you
   isolated worktrees with a Docker container backend, a workspace terminal,
-  multi-agent management and diff/PR review. A desktop application rather than a
-  terminal-first substrate; its own docs call it an experimental research
+  multi-agent management and diff/PR review. It is a desktop application; its own docs call it an experimental research
   preview.
 - **[Agent of Empires](https://github.com/agent-of-empires/agent-of-empires)**
   runs parallel agents in git worktrees with per-agent Docker, Podman or Apple
   Container sandboxing, shared authentication volumes, project hooks, custom
-  launchers, and TUI and web dashboards. The closest in feature surface to the
-  list below.
-- **[Code on Incus](https://github.com/mensfeld/code-on-incus)** is the closest
-  technically, an Incus **system** container per agent with root, systemd and
-  Docker, and host credentials kept out unless explicitly mounted. It mounts
+  launchers, and TUI and web dashboards.
+- **[Code on Incus](https://github.com/mensfeld/code-on-incus)** uses an Incus
+  system container per agent with root, systemd, and Docker. Host credentials
+  are available only if explicitly mounted. It mounts
   your project directory from the host rather than cloning inside, publishes
   services to `localhost:<port>` rather than routing hostnames, and is oriented
   around agent security (it ships active threat detection, which ParaSpace does
@@ -103,11 +85,11 @@ own files and its own place to run them.
   worktree filesystem from the host and expects the agent to run on the host, so
   it isolates the *application* runtime more than it isolates the agent.
 
-Two personal setups arrived at similar designs and are worth reading:
+Two published personal setups use related approaches:
 **[sandbox-claude][perevillega]** (Incus system containers, per-container deploy
-keys, and network egress filtering, which ParaSpace doesn't do) and
-**[Sandvault + Superset][mikemcquaid]** (an unprivileged macOS user account per
-agent, over git worktrees, with an orchestrator on top).
+keys, and network egress filtering, which ParaSpace doesn't do) and **[Sandvault
++ Superset][mikemcquaid]** (an unprivileged macOS user account per agent, over
+git worktrees, with an orchestrator on top).
 
 ## Where ParaSpace sits
 
@@ -123,45 +105,34 @@ agent, over git worktrees, with an orchestrator on top).
 | Coasts | runtime + own Docker daemon | host worktree | ❓ own daemon per env | CLI | ⚠️ per-env ports |
 | **ParaSpace** | system container | clone inside | ✅ | native terminal | ✅ stable hostname |
 
-"Nests unprivileged" means route 3 below, a nested daemon that costs neither the
-host socket nor `--privileged`. Plenty of these run containers inside a
-workspace; that column is about what it costs you.
-
-The emoji columns are the ones with a real yes/no. The rest describe *how*, and
-the "how" is usually what decides it.
+"Nests unprivileged" means running a nested container daemon without mounting
+the host's socket or making the workspace privileged, as described below.
 
 ### On nested containers
 
-Running containers *inside* the isolated workspace is the thing most of these
-have to solve, and how they solve it matters more than whether they do. There
-are three routes:
+Tools commonly support nested containers in one of three ways:
 
-1. **Mount the host's Docker socket.** Easy, and it hands whatever is in the
-   container control of the *host* daemon, which can start a privileged
-   container mounting `/`. Convenient for a devcontainer you trust; not a
-   boundary you'd let an agent run wild behind.
-2. **A privileged container running its own daemon.** Real nesting, but
-   `--privileged` gives up most of what the container was doing for you.
-3. **A runtime built for nesting.** Sysbox (which Daytona uses), a VM, or an
-   **unprivileged system container**, the Incus route ParaSpace and Code on
-   Incus take.
+1. **Mount the host's Docker socket.** Processes in the workspace can control
+   the host daemon, including starting privileged containers that mount host
+   filesystems.
+2. **Run a daemon in a privileged container.** This enables nesting but removes
+   many container isolation restrictions.
+3. **Use a runtime designed for nesting.** Options include Sysbox, a VM, or an
+   unprivileged system container such as the Incus containers ParaSpace uses.
 
-`para up` launches each workspace with `security.nesting=true` on an
-unprivileged container, with no host socket, no `--privileged`, and a real
-Docker daemon inside. The workspace's root is an unprivileged uid on your host,
-so what the nested containers ask for stops mattering. Even a `docker run
---privileged` in there is still bounded by the workspace's user namespace.
+`para up` sets `security.nesting=true` on an unprivileged container. The Docker
+layer runs a separate daemon inside it without mounting the host socket. Root in
+the workspace maps to an unprivileged host UID, and nested containers remain
+within the workspace's user namespace even if started with `--privileged`.
 
-The workspace also owns its network namespace and a bridge IP, so the nested
-daemon's bridge and every port it binds stay inside the workspace. Nothing is
-published to the host and nothing is remapped, which is why a Compose file
-written for your laptop boots unchanged, and why the storage-driver question in
-[Troubleshooting](./troubleshooting.md#everything-inside-the-workspace-is-slow)
-exists at all, since nesting is doing real work.
+Each workspace also has its own network namespace and bridge IP. Nested Docker
+uses that network, so Compose services can use their usual ports without host
+port remapping. Storage configuration can affect nested Docker performance; see
+[Troubleshooting](./troubleshooting.md#everything-inside-the-workspace-is-slow).
 
 ## What's distinct
 
-No single row above is unique to ParaSpace. The combination is unusual:
+ParaSpace combines these features:
 
 - local and terminal-first, with no bundled agent UI;
 - a complete clone **inside** an unprivileged system container;
@@ -174,9 +145,8 @@ No single row above is unique to ParaSpace. The combination is unusual:
 - provisioning, boot and new `para` verbs all owned by files in your repo;
 - no prescribed git workflow.
 
-If what you want is an agent harness with a UI and a review flow, several of
-the tools above will suit you better. ParaSpace is the isolated machine, and
-leaves the workflow to you.
+ParaSpace provides workspaces while leaving agent management, review, and Git
+workflow to your existing tools.
 
 ## When not to use ParaSpace
 
@@ -185,13 +155,12 @@ leaves the workflow to you.
 - **You need team governance.** No control plane, no roles, no audit log.
 - **You want the agent workflow bundled.** Review UI, diff view and PR
   orchestration are what Sculptor and Agent of Empires ship; ParaSpace doesn't.
-- **You're running genuinely hostile code.** An unprivileged container is a
-  strong boundary against mistakes, not a claim that escape is impossible. Use
-  a VM or a vendor's microVM sandbox.
+- **You need stronger isolation for untrusted code.** Unprivileged containers
+  share a host kernel. Consider a VM or microVM sandbox.
 - **You're not on Linux or macOS.** Incus needs a Linux kernel; macOS gets one
   via Colima.
-- **Your laptop is already full.** Workspaces are cheap but not free, because
-  each one runs your whole stack.
+- **Your machine has insufficient resources.** Each workspace runs a separate
+  copy of your application services.
 
 [perevillega]: https://perevillega.com/posts/2026-03-03-ai-sandbox-coding-agents/
 [mikemcquaid]: https://mikemcquaid.com/sandboxed-agent-worktrees-my-coding-and-ai-setup-in-2026/

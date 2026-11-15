@@ -34,7 +34,7 @@ The agent still has access to the network and shared credentials:
 Your host home directory, including SSH keys and cloud credentials stored
 there, is not mounted in the workspace.
 
-## Driving one
+## Run an agent
 
 Use `para sh` to run an agent or another command in the clone with a PTY:
 
@@ -65,14 +65,11 @@ exec "$PARA_BIN" sh "$1" -c "
 arguments, so `para claude ws -p 'write a test'` passes the prompt to Claude
 Code as one argument. See [Commands](./commands.md#project-commands).
 
-To make a workspace feel like your own machine, put your dotfiles in your
-project layer's `skel/` (`.paraspace/layers/project/skel/`) and have your
-provision hook link them in, or add a layer that brings its own (`para add
-dotfiles` installs Claude Code, an editor and a shell in one step). The agent's
-own config (`CLAUDE.md`, `AGENTS.md`) travels with the repo, so it's already in
-the clone.
+Put dotfiles in `.paraspace/layers/project/skel/` and link them from your
+provision hook, or use the bundled `dotfiles` layer. Agent configuration files
+such as `CLAUDE.md` and `AGENTS.md` are already available in the clone.
 
-## Working across several
+## Manage several workspaces
 
 ```sh
 para ls
@@ -105,9 +102,9 @@ shared one. When the branch has landed:
 para rm fix-login
 ```
 
-The shared volume survives, and with it your authentication.
+Authentication remains on the shared volume after deletion.
 
 ## When something's wrong
 
-When an `up` fails for reasons that don't look like your project's, run
-`para doctor`. See [Troubleshooting](./troubleshooting.md).
+Run `para doctor` to check host and project configuration after a failed `para
+up`. See [Troubleshooting](./troubleshooting.md).

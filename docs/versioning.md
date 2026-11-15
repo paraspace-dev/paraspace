@@ -31,14 +31,11 @@ The rules:
 - A breaking change to the interface bumps `PARA_CONTRACT` by one.
 - Additive changes (a new variable, a new optional key) don't.
 - A project bumps its own `PARA_CONTRACT` when it migrates its `.paraspace/`.
-- There is no range syntax and no compatibility window: one integer, compared
-  for equality.
 
 ## Before 1.0
 
-`para` is 0.x and contract 1 is not frozen. A change that breaks a
-`.paraspace/` lands **in** contract 1 rather than bumping it, and there is no
-migration log of those breaking changes.
+During 0.x, contract 1 can include breaking changes without a version bump or
+migration log.
 
 Bundled layer code lives under `node_modules/paraspace/` and is pinned by the
 project's lockfile. A project that declares `paraspace` as a devDependency keeps

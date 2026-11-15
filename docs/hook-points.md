@@ -12,29 +12,27 @@ git config --global url."git@github.com:".insteadOf https://github.com/
 EOF
 ```
 
-There is nothing to register. When para runs a plain hook name such as
-`provision`, it runs that name's `:before` point first, then every layer's
-plain hook in stack order, with the top layer first, then its `:after` point.
+When `para` runs `provision`, it first runs all `provision:before` hooks,
+then all `provision` hooks, then all `provision:after` hooks. Within each group,
+it runs hooks in stack order, starting with the top layer.
 
-This applies to every plain hook name, including para's `provision`, `boot`, and
-`image-build` hooks, and names that hooks open with `"$PARA_RUN_HOOK"`. A
-failing `provision:before` stops the run before any layer's `provision` hook
-executes.
+The same sequence applies to `boot`, `image-build`, and custom hooks called
+through `"$PARA_RUN_HOOK"`. If a `provision:before` hook fails, `para` stops
+before running any `provision` hooks.
 
-## Opening a finer point
+## Run hooks before a specific operation
 
-Use an explicit point when the whole hook is too broad. For example, open
-`clone:before` on the line immediately before a clone:
+To run hooks immediately before cloning, add this call before the clone command:
 
 ```sh
 # .paraspace/layers/project/hooks/provision
 "$PARA_RUN_HOOK" clone:before
 ```
 
-Anything named `clone:before` runs at exactly that moment. para never learns the
-name. You invent it and you place it.
+This runs every `clone:before` hook at that point in the script. Custom hook
+points need no registration.
 
-Write the file in any layer that should fill the point:
+Define `hooks/clone:before` in any layer that needs to run code before cloning:
 
 ```sh
 cat > .paraspace/layers/project/hooks/clone:before <<'EOF'
@@ -44,61 +42,41 @@ git config --global url."git@github.com:".insteadOf https://github.com/
 EOF
 ```
 
-More than one layer can answer to a name. A hook name runs from every layer in
-the stack that defines it, in stack order, with the top layer first. Write each
-one so it doesn't care what else filled the point. That keeps it portable
-between projects with different layer stacks. This is how every hook name
-resolves, `provision` and `boot` included.
-
-An unfilled point runs nothing and prints nothing. A plain hook name with no
-implementation prints a note instead:
-
-```text
-==> hook: provision (none)
-```
-
-Points are optional. A plain name left unfilled is usually worth noticing.
+If several layers define the same hook, `para` runs each implementation in stack
+order, starting with the top layer. This also applies to `provision` and `boot`.
+Keep each implementation independent so it works with different layer stacks.
 
 ## Naming
 
-`:before` and `:after` are the suffixes para runs automatically around every
-plain hook name. Use `<subject>:before` and `<subject>:after` around the thing
-itself, so that listing a layer's `hooks/` directory groups them by subject:
-
-```text
-clone:after   clone:before   provision
-```
-
-Names ending in `:before` or `:after` are terminal. `provision:before` does not
-also run `provision:before:before` and `provision:before:after`.
+`para` does not add another set of before/after calls to hooks whose names
+already end in `:before` or `:after`. For example, running `provision:before`
+does not trigger `provision:before:before` or `provision:before:after`.
 
 `provision`, `boot`, and `image-build` are para's names. Every other name in
 `hooks/` is yours.
 
-## Passing things is the part that bites
+## Pass data between hooks
 
-A point is for slotting in *behavior*, not for handing over data. The hooks it
-runs are separate processes, so:
+Hooks run in separate processes. When passing data between them:
 
-- **Ordinary variables don't travel.** A `repo_url=…` three lines above the call
-  is unset inside the hooks it runs. Export it if you must, but needing to is
-  usually a sign the value belongs in a file both sides read.
-- **`su -` and `sudo` wipe para's environment.** A hook that installs something
-  as another user has to carry what it needs across:
+- **Export variables needed by a called hook.** An assignment such as
+  `repo_url=…` is not available to child processes unless exported. Use a file
+  for values that must persist after the hook finishes.
+- **Pass required variables when switching users.** `su -` and `sudo` can
+  remove variables from the environment. For example:
 
   ```sh
   su - "$PARA_USER" -c "PARA_LAYER_DIR=$PARA_LAYER_DIR install-my-dotfiles"
   ```
 
-- **Don't re-source `~/.paraspace/env`** to get para's variables "back". It
-  does not carry the per-hook values, so doing that mid-run strips the running
-  hook's own context: `$PARA_LAYER_DIR` vanishes and `$PARA_HOOK_CHAIN` resets
-  the cycle guard. Wrong files, no error.
+- **Don't re-source `~/.paraspace/env` inside a hook.** It unsets
+  `$PARA_LAYER_DIR` and `$PARA_HOOK_CHAIN`, removing the layer path and the
+  call history used to detect recursion.
 
 ## Reading a failure
 
-Once points nest, "which hook failed" stops being obvious, so para reports at
-every level as hook files open points and fail under `set -e`:
+`para` reports failures at each level of a nested hook call when hooks
+use `set -e`:
 
 ```text
 error: hook failed (exit 7): project/hooks/keys:setup
@@ -108,37 +86,23 @@ error: hook failed (exit 7): project/hooks/clone:before
 error: hook failed (exit 7): project/hooks/provision
 ```
 
-Read it top down. **The first line is where it actually broke**, and the
-`chain:` beside it is the route para took to get there. Everything under it is
-the unwind. Automatic points appear in the chain just like points a hook opens
-explicitly.
+The first error identifies the failing hook. Its `chain:` shows the nested calls
+that reached it. Later errors identify the callers that also failed. Automatic
+before/after calls appear in the chain alongside explicit hook calls.
 
-When an automatic point such as `provision:before` fails, it reports one error
-line with its chain. No enclosing `provision` error follows because no
-`provision` hook file failed:
+`para` returns the failing hook's exit status.
 
-```text
-error: hook failed (exit 7): project/hooks/provision:before
-  chain: provision > provision:before
-```
+Start hooks with `set -euo pipefail`, as the generated stubs do. Without
+`set -e` or explicit error handling, a hook can continue after a failed
+`"$PARA_RUN_HOOK"` call and exit zero. `para up` would then report the workspace
+as ready despite the failure.
 
-The exit status is the failing hook's own, carried up untouched, so `exit 7`
-reaches you as 7. A hook that opens no point fails in a single line, with no
-chain.
-
-**Your hook needs `set -e` for any of that to fire.** `"$PARA_RUN_HOOK" …` exits
-non-zero when something it ran failed, but a hook that doesn't stop on error
-carries on past it and can still exit 0, and then `para up` reports a ready
-workspace with the error sitting in your scrollback. Every hook stub `para init`
-writes opens with `set -euo pipefail`. Start yours there too.
-
-A point that ends up invoking itself is refused rather than left to recurse:
+`para` rejects recursive hook calls:
 
 ```text
 error: hook cycle: provision > clone:before > provision
 ```
 
-Calling the same point twice in a row is not a cycle, and runs twice. For
-example, explicitly opening `boot:after` runs it during the `boot` hook, then
-para runs its automatic `boot:after` point after every layer's `boot` has
-finished.
+Sequential calls to the same hook are allowed. If you call `boot:after` from
+inside a `boot` hook, `para` runs the matching hooks at that call and again
+after all `boot` hooks finish.

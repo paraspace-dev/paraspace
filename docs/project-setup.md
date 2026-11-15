@@ -21,10 +21,10 @@ From the repository root, run:
 para init
 ```
 
-In a fresh repository, this builds a Void workspace with zsh that starts
-nothing. It creates a `.paraspace/` directory containing an `env` file that
-pins `PARA_CONTRACT=1`, a `stack` file, and a project layer with `image-build`,
-`provision`, and `boot` hooks.
+In a fresh repository, this configures a Void workspace with zsh and no
+application services. It creates a `.paraspace/` directory containing an `env`
+file that pins `PARA_CONTRACT=1`, a `stack` file, and a project layer with
+`image-build`, `provision`, and `boot` hooks.
 
 `para init` keeps files that already exist, so you can run it in a repository
 that already has application code or an earlier ParaSpace setup. The default
@@ -47,7 +47,7 @@ including layers already in your stack, run:
 para add --list
 ```
 
-The `git` layer owns cloning, `docker` boots a Compose file when present, and
+The `git` layer handles cloning, `docker` boots a Compose file when present, and
 `gh` provides optional GitHub key authorization. The Docker layer also tries to
 infer image pre-pulls and routes from `docker compose config`; without Compose
 or Node it warns and leaves that configuration to you.
@@ -67,8 +67,8 @@ Write hooks in Bash.
 
 ### 2. Set up the provisioner
 
-Edit `.paraspace/layers/project/hooks/provision` if needed, which runs before
-the project boots. It usually prepares the shared home volume, configures
+Edit `.paraspace/layers/project/hooks/provision` to customize setup before
+services start. It usually prepares the shared home volume, configures
 authentication, copies files out of `skel/`, renders `.env`, or does one-time
 setup. The `git` layer handles the common clone and `.env` flow.
 
@@ -145,7 +145,7 @@ contributors run `npm install` and then `para up`.
 
 To go further:
 
-- declare your own `PARA_*` knobs
+- declare your own `PARA_*` settings
   ([Your own vars](./env.md#your-own-vars));
 - drop an executable in `.paraspace/layers/project/commands/` to add a `para`
   verb of your own ([Project commands](./commands.md#project-commands));
@@ -153,15 +153,12 @@ To go further:
   ([Layers](./layers.md));
 - run `para add --new <name>` to start a reusable layer of your own.
 
-The scaffolded project layer is yours. Bundled layers stay where npm put them
-and update with the package. To customize one, copy it under
-`.paraspace/layers/` and point its stack line at the copy. See
-[Layers](./layers.md#customize-a-packaged-layer).
+To modify a bundled layer, follow
+[Customize a packaged layer](./layers.md#customize-a-packaged-layer).
 
 ## Next
 
 [Running coding agents](./agents.md) covers the parallel-development workflow.
-[The Cookbook](./cookbook.md) covers database seeding, authentication,
-dotfiles, image pre-pulling, monorepos, and custom commands.
-[Use a ParaSpace project](./using-a-project.md) is the shorter daily loop
-contributors follow once setup is done.
+[The Cookbook](./cookbook.md) covers database seeding, authentication, dotfiles,
+image pre-pulling, monorepos, and custom commands. [Use a ParaSpace
+project](./using-a-project.md) covers daily use after setup.

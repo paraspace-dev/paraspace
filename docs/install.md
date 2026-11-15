@@ -8,19 +8,16 @@ npm i -g paraspace
 para --version
 ```
 
-You install `para` globally once, but inside a project the project's copy runs.
-When `paraspace` is installed under the project's `node_modules` (or a workspace
-root above it), `para` hands the invocation to that copy, which keeps workspaces
-on the version the project's lockfile pins rather than whatever this machine
-has. In a project that pins none, the commands that depend on the project warn
-and run the global copy. Pinning is part of
-[Add ParaSpace to a project](./project-setup.md).
+Install `para` globally once. Inside a project, it runs the copy installed in
+that project's `node_modules` or an enclosing workspace root. This uses the
+version pinned by the project's lockfile. If the project has no local copy,
+project-dependent commands warn and use the global installation. See [Add
+ParaSpace to a project](./project-setup.md) to pin a version.
 
-`para which` prints the file that would answer, without executing anything from
-the checkout, so you can inspect a fresh clone's para before the first verb
-hands off to it. One verb never hands off: `para completions` always answers
-from the copy you invoked, so sourcing it from a shell rc stays quiet in any
-directory.
+`para which` prints the path to the copy that would run without executing code
+from the checkout. Use it to inspect a fresh clone before running other
+commands. `para completions` always uses the invoked copy, so shell startup does
+not trigger a handoff or warning.
 
 ## Install the host dependencies
 
@@ -69,8 +66,6 @@ installs that CA's root itself the first time it issues a certificate, but
 browser still distrusts them.
 
 ## Next
-
-Your host is ready.
 
 - [Use a ParaSpace project](./using-a-project.md) when the repository already
   contains `.paraspace/`.

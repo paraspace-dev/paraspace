@@ -4,7 +4,7 @@ Your project decides everything about the base image its workspaces come from.
 
 ## What the image must have
 
-para's own mechanism needs very little:
+The image must provide:
 
 - a **workspace user**, `$PARA_USER` with uid/gid `$PARA_UID`/`$PARA_GID`
   (`app` and `1000`/`1000` by default). para runs hooks and `para sh` as that
@@ -16,32 +16,32 @@ para's own mechanism needs very little:
   Without either, `para down` waits 60 seconds and fails with an error naming
   `incus stop -f <container>`.
 
-Everything else is your project's choice.
-
-For a workspace that is pleasant to work in, also include a login shell like
-`zsh`, your dotfiles, and whatever agent harness you use.
+You can also include a login shell such as `zsh`, dotfiles, and coding-agent
+tools.
 
 ## Building with `para image build`
 
-The command is base-agnostic plumbing:
+Build the image after editing your layers' `hooks/image-build` files:
 
-1. launches a builder from **`$PARA_IMAGE_BASE`** with `security.nesting=true`;
-2. runs **`$PARA_IMAGE_BOOTSTRAP`** in it via `sh -c`, if there is one;
-3. pushes the composed layer stack to `/opt/.paraspace` in the builder, with
-   each layer at `/opt/.paraspace/stack/<layer name>`, the same layout a
-   workspace gets at `~/.paraspace`;
-4. runs `hooks/image-build` from every layer that defines it, in stack order,
-   as root, with no tty and no stdin;
-5. removes `/opt/.paraspace` and publishes the result as **`$PARA_IMAGE_NAME`**.
+```sh
+para image build
+```
+
+The build starts from `$PARA_IMAGE_BASE`, runs `$PARA_IMAGE_BOOTSTRAP`, then
+runs each layer's `image-build` hook in stack order. Hooks run as root in a
+container that supports nesting, without a tty or stdin. The finished image is
+published as `$PARA_IMAGE_NAME`.
+
+Use `$PARA_LAYER_DIR` to access files from your layer during the build. See
+[Hooks](./hooks.md#image-build) for the hook environment.
 
 Two caveats:
 
 - Images are **per-arch**, so build on the machine that runs them (arm64 on
   Apple Silicon).
 - `-i` / `--from-current` layers onto the existing `$PARA_IMAGE_NAME` instead of
-  a pristine base, and skips the bootstrap. A fast iterative rebuild while
-  you're tuning the hook; it assumes your hook is idempotent, and you should do
-  one clean build before relying on the result.
+  a pristine base, and skips the bootstrap. Use it for faster iteration with
+  idempotent hooks, then run a clean build to verify the result.
 
 The bundled base layer's
 [`hooks/image-build`](https://github.com/paraspace-dev/paraspace/blob/main/layers/base/void/hooks/image-build)
@@ -56,8 +56,6 @@ $ para image status
   built    2026/07/21 14:02 UTC
   base     images:voidlinux
 ```
-
-`base` is what this image was built **from**, stamped at build time.
 
 Rebuild when you've edited your `hooks/image-build`.
 

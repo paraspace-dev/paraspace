@@ -29,6 +29,7 @@ dark-mode            STOPPED   10.62.14.202     myapp          https://dark-mode
 `para sh ws1` enters a running workspace immediately. From the project
 directory it can also resume a stopped workspace or create one, building the
 project image if needed. Use `--no-create` to require an existing workspace.
+This also lets you inspect a running workspace after a setup hook fails.
 Use `--no-image-build` to allow creation only from an existing image.
 
 ### Running one command

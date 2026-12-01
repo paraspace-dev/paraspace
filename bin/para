@@ -635,6 +635,12 @@ workspace_context() { # workspace_context <name>
 # Suggest host diagnostics after a failed `up`.
 up_hint() { [ "$1" -eq 0 ] || warn "if that reads like a host problem rather than a project one, run: para doctor"; }
 
+check_workspace_owner() {
+  if [ -n "$PARA_PROJECT_DIR" ] && [ -n "$ws_project" ] && [ "$ws_project" != "$PARA_PROJECT_NAME" ]; then
+    die "workspace '$1' belongs to project '$ws_project'. Names are unique per machine, so pick another."
+  fi
+}
+
 cmd_up() {
   local name="${1:-}"
   [ -n "$name" ] || die "usage: para up <name>"
@@ -654,7 +660,8 @@ ensureWorkspace() { # ensureWorkspace <name> <no_create> <no_image_build>
   require_incus
   if ws_load "$name"; then
     if [ "$ws_state" = RUNNING ]; then
-      [ "$ws_setup" != pending ] || die "workspace '$name' is still being set up. If setup failed, retry with 'para up $name'."
+      check_workspace_owner "$name"
+      [ "$no_create" -eq 1 ] || [ "$ws_setup" != pending ] || die "workspace '$name' is still being set up. If setup failed, retry with 'para up $name'."
       return 0
     fi
   elif [ "$no_create" -eq 1 ]; then
@@ -666,9 +673,7 @@ ensureWorkspace() { # ensureWorkspace <name> <no_create> <no_image_build>
 
 converge_workspace() { # converge_workspace <name> <no_image_build>
   local name="$1" no_image_build="$2" ct="$CT_PREFIX$1" ip
-  if [ -n "$ws_project" ] && [ "$ws_project" != "$PARA_PROJECT_NAME" ]; then
-    die "workspace '$name' belongs to project '$ws_project'. Names are unique per machine, so pick another."
-  fi
+  check_workspace_owner "$name"
   trap 'up_hint $?' EXIT
   if [ -n "$ws_state" ]; then
     incus config set "$ct" user.para.setup=pending
@@ -957,7 +962,12 @@ build_image() { # build_image <from_current> <replace_image>
   tmp_alias="para-image-tmp-$PARA_PROJECT_NAME-$$"
   stage "Creating the builder from '$base'…"
   # Incus reserves this name atomically. Only its creator may remove it.
-  incus_q init "$base" "$builder" --storage "$PARA_POOL" -c security.nesting=true
+  if ! incus_q init "$base" "$builder" --storage "$PARA_POOL" -c security.nesting=true; then
+    if instance_exists "$builder"; then
+      die "builder '$builder' already exists. If a build is active, wait for it. If an interrupted build left this instance behind, remove it with 'incus delete -f $builder' and retry."
+    fi
+    die "could not create the image builder '$builder' from '$base'"
+  fi
   published=0
   trap image_cleanup EXIT
   trap 'echo >&2; warn "interrupted, removing the builder…"; exit 130' INT TERM

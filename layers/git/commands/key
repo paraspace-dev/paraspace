@@ -7,4 +7,4 @@ set -euo pipefail
 
 ws="${1:-$("$PARA_BIN" ls | awk '$2 == "RUNNING" { print $1; exit }')}"
 [ -n "$ws" ] || die "no running workspace. Run: para up <name>"
-exec "$PARA_BIN" sh "$ws" -c "cat $PARA_SHARED/git/ssh/id_ed25519.pub"
+exec "$PARA_BIN" sh "$ws" --no-create -c "cat $PARA_SHARED/git/ssh/id_ed25519.pub"

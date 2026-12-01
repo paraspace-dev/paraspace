@@ -626,3 +626,25 @@ STUB
   assert_not_contains "$(cat "$PARA_FENCE/calls")" "init " "building was disabled" || return 1
   assert_refuses "$p" "no 'image-build' hook" sh ws
 }
+
+test_sh_checks_ownership_and_allows_setup_recovery() {
+  local p; p="$(a_project)"
+  PARA_FENCE="$(a_fenced_backend)"
+  cat > "$PARA_FENCE/incus" <<'STUB'
+#!/bin/sh
+case "$1" in
+  info) ;;
+  list) cat "${0%/*}/row" ;;
+  exec) echo "entered workspace" ;;
+  *) exit 1 ;;
+esac
+STUB
+  echo 'para-ws,RUNNING,other,,host,10.0.0.2,' > "$PARA_FENCE/row"
+  assert_refuses "$p" "belongs to project 'other'" sh ws --no-create || return 1
+  PARA_CWD="$(scratch)" para_in "" sh ws -c true
+  assert_eq "entered workspace" "$PARA_OUT" "machine-global lookup outside a project" || return 1
+  echo 'para-ws,RUNNING,fixture,pending,host,10.0.0.2,' > "$PARA_FENCE/row"
+  assert_refuses "$p" "still being set up" sh ws || return 1
+  para_in "$p" sh ws --no-create -c true
+  assert_eq "entered workspace" "$PARA_OUT" "inspect a failed setup"
+}

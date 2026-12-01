@@ -1,7 +1,7 @@
 # Install ParaSpace
 
-Install [Node.js](https://nodejs.org/) first. It includes `npm`, which installs
-`para`.
+Install [Node.js](https://nodejs.org/) if your package manager needs it.
+Then install `para` globally.
 
 ```sh
 npm i -g paraspace

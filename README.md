@@ -35,8 +35,8 @@ PRs are welcome! Please follow the [house style](./CLAUDE.md#house-style).
 locally before merging anything touching `up`, routes or lifecycle. See
 [`test/README.md`](./test/README.md).
 
-`npm run site` previews the VitePress docs; `npm run site:build` checks for
-dead links.
+Run the `site` script to preview the docs with `npm run site`, `pnpm run site`,
+or `bun run site`. The `site:build` script builds the site and checks for dead links.
 
 ## License
 

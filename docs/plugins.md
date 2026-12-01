@@ -1,6 +1,6 @@
 # Publishing plugins
 
-A ParaSpace plugin is an npm package that ships layers for other projects to
+A ParaSpace plugin is a Node.js package that ships layers for other projects to
 add. Name the package `paraspace-plugin-<vendor>`, where `<vendor>` is the
 name users will type with `para add`.
 
@@ -62,7 +62,7 @@ compatibility changes.
 
 ## Publish and use the plugin
 
-Publish the package through npm using your usual release process:
+Publish the package to the npm registry:
 
 ```sh
 npm publish

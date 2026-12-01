@@ -608,3 +608,21 @@ _para_env() { # _para_env <project> <VAR=VALUE> <args>...
   [ -n "$PARA_FENCE" ] || PARA_FENCE="$(a_fenced_backend)"
   env PATH="$PARA_FENCE:$PATH" PARA_PROJECT_DIR="$proj" "$assignment" "$PARA" "$@" 2>&1
 }
+
+test_sh_respects_creation_and_image_build_flags() {
+  local p; p="$(a_project)"
+  PARA_FENCE="$(a_fenced_backend)"
+  cat > "$PARA_FENCE/incus" <<'STUB'
+#!/bin/sh
+echo "$*" >> "${0%/*}/calls"
+case "$1" in
+  info|list) exit 0 ;;
+  *) exit 1 ;;
+esac
+STUB
+  assert_refuses "$p" "--no-create" sh --no-create ws --no-image-build || return 1
+  assert_not_contains "$(cat "$PARA_FENCE/calls")" "image" "an absent workspace needs no image lookup" || return 1
+  assert_refuses "$p" "no image" sh ws --no-image-build || return 1
+  assert_not_contains "$(cat "$PARA_FENCE/calls")" "init " "building was disabled" || return 1
+  assert_refuses "$p" "no 'image-build' hook" sh ws
+}

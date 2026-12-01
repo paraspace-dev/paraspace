@@ -19,8 +19,7 @@ Each workspace holds its own clone and runs its own services, nested Docker
 containers included, on its own bridge IP.
 
 ```sh
-para up fix-auth
-para sh fix-auth
+para sh ws1
 ```
 
 The workspace is disposable. `para rm` deletes it; the project's shared

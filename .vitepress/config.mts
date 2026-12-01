@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { packageExamples } from './package-examples'
 import { gruvboxDark, gruvboxLight } from './shiki-gruvbox'
 
 // Site source is the repo root: `index.md` is the landing page and the
@@ -62,6 +63,7 @@ export default defineConfig({
   sitemap: { hostname: 'https://paraspace.dev' },
 
   markdown: {
+    config: packageExamples,
     theme: { light: gruvboxLight, dark: gruvboxDark },
   },
 

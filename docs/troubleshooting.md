@@ -158,7 +158,6 @@ On macOS, start the Colima VM with `colima start --runtime incus`, then retry.
 
 > stack layers missing on disk:
 >   node_modules/paraspace/layers/base/void
-> Run 'npm install' if these live under node_modules/, else fix .paraspace/stack.
 
 Fresh clones can be missing layers that live under `node_modules`. Install the
 project dependencies:
@@ -170,10 +169,10 @@ npm install
 If the layer path is just wrong, fix its line in `.paraspace/stack`. See
 [Layers](./layers.md).
 
-### `no image 'myapp'. Build it with: para image build`
+### Missing project image
 
-The base image is per-project and per-arch, and it isn't built for you. Run
-`para image build`, which takes several minutes the first time. See
+Run `para sh ws1` to build the missing image and enter a workspace. To build
+only the image, run `para image build`. The first build can take several minutes. See
 [The image contract](./image.md).
 
 ### `Permission denied (publickey)` during the first `up`

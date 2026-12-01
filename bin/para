@@ -25,7 +25,7 @@ MIN_INCUS=6.22
 # they are space-separated by construction, but a stamp left by an older para
 # may hold commas, and `read` puts whatever remains of the line in the final
 # field, so a legacy value arrives intact instead of shifting the others.
-WS_COLS='n,s,user.para.project,user.para.domain,devices:eth0.ipv4.address,user.para.routes'
+WS_COLS='n,s,user.para.project,user.para.setup,user.para.domain,devices:eth0.ipv4.address,user.para.routes'
 
 # Prefixed to every command para runs inside a workspace. Everything the guest
 # needs is already in the guest, so nothing is spliced in from the host except
@@ -307,7 +307,7 @@ ws_urls() { # ws_urls <name> <domain> <routes>
 # A workspace records its own project, routes and domain in its container's
 # user config, and its IP in its eth0 device. incus can return all of it in one
 # query, so para keeps no registry of its own and can't drift from one.
-ws_list() { # ws_list [<project>] -> CSV: name,state,project,domain,ip,routes
+ws_list() { # ws_list [<project>] -> CSV: name,state,project,setup,domain,ip,routes
   if [ -n "${1:-}" ]; then
     incus list "^$CT_PREFIX" "user.para.project=$1" -f csv -c "$WS_COLS"
   else
@@ -323,7 +323,7 @@ ws_load() {
   row="$(awk -F, -v ct="$CT_PREFIX$1" '$1 == ct' <<<"$rows")"
   [ -n "$row" ] || return 1
   # shellcheck disable=SC2034  # a row reader exposes the whole row, used or not
-  IFS=, read -r _ ws_state ws_project ws_domain ws_ip ws_routes <<<"$row"
+  IFS=, read -r _ ws_state ws_project ws_setup ws_domain ws_ip ws_routes <<<"$row"
   ws_routes="$(normalize_routes "$ws_routes")"
 }
 
@@ -462,7 +462,7 @@ caddy_sites() {
   # a valid one with every route on the machine missing.
   rows="$(ws_list)" \
     || die "cannot read the workspace list from incus. Refusing to write a Caddyfile that would drop every route."
-  while IFS=, read -r name state project domain ip routes; do
+  while IFS=, read -r name state project _ domain ip routes; do
     ws="${name#"$CT_PREFIX"}"
     routes="$(normalize_routes "$routes")"
     if [ -z "$project" ] || [ -z "$ip" ] || [ -z "$routes" ]; then continue; fi
@@ -641,16 +641,37 @@ cmd_up() {
   validate_name "$name"
   require_project
   require_incus
-  # Container names are machine-global, so refuse to adopt another project's.
-  # An unstamped container has no owner (a launch that failed before stamp_ct,
-  # or one made by hand), so it is adoptable. Only a DIFFERENT owner refuses.
-  if ws_load "$name" && [ -n "$ws_project" ] && [ "$ws_project" != "$PARA_PROJECT_NAME" ]; then
+  local ws_state="" ws_project=""
+  ws_load "$name" || :
+  converge_workspace "$name" 1
+}
+
+# A running workspace can be entered from any directory. Creating or resuming
+# one runs the owning project's hooks and needs its configuration.
+ensureWorkspace() { # ensureWorkspace <name> <no_create> <no_image_build>
+  local name="$1" no_create="$2" no_image_build="$3" ws_state="" ws_project=""
+  validate_name "$name"
+  require_incus
+  if ws_load "$name"; then
+    if [ "$ws_state" = RUNNING ]; then
+      [ "$ws_setup" != pending ] || die "workspace '$name' is still being set up. If setup failed, retry with 'para up $name'."
+      return 0
+    fi
+  elif [ "$no_create" -eq 1 ]; then
+    die "no such workspace '$name' (--no-create)"
+  fi
+  require_project
+  converge_workspace "$name" "$no_image_build"
+}
+
+converge_workspace() { # converge_workspace <name> <no_image_build>
+  local name="$1" no_image_build="$2" ct="$CT_PREFIX$1" ip
+  if [ -n "$ws_project" ] && [ "$ws_project" != "$PARA_PROJECT_NAME" ]; then
     die "workspace '$name' belongs to project '$ws_project'. Names are unique per machine, so pick another."
   fi
   trap 'up_hint $?' EXIT
-
-  local ct="$CT_PREFIX$name" ip
-  if instance_exists "$ct"; then
+  if [ -n "$ws_state" ]; then
+    incus config set "$ct" user.para.setup=pending
     # Only start it when it isn't running: a blanket `|| true` here would also
     # swallow the real reason a stopped workspace refuses to come up, and the
     # next thing the user sees is a 120s wait_ready timeout blaming guest DNS.
@@ -661,17 +682,15 @@ cmd_up() {
       incus start "$ct"
     fi
   else
-    incus image info "$PARA_IMAGE_NAME" >/dev/null 2>&1 \
-      || die "no image '$PARA_IMAGE_NAME'. Build it first with 'para image build'."
+    if ! incus image info "$PARA_IMAGE_NAME" >/dev/null 2>&1; then
+      [ "$no_image_build" -eq 0 ] || die "no image '$PARA_IMAGE_NAME'. Build it first with 'para image build'."
+      (build_image 0 0)
+    fi
     ip="$(alloc_ip)" \
       || die "no free IP in the .$PARA_IP_LO-.$PARA_IP_HI band on $PARA_BRIDGE. Remove a workspace, or widen PARA_IP_LO/HI."
     stage "Launching $ct at ${ip}…"
     incus launch "$PARA_IMAGE_NAME" "$ct" --storage "$PARA_POOL" \
-      -c security.nesting=true -d eth0,ipv4.address="$ip"
-    # Immediately, before anything that can fail: an unstamped container has no
-    # owner, and everything downstream (ls, the up/rm guards) works off the
-    # stamp. Refreshed below on the reconverge path.
-    stamp_ct "$ct"
+      -c security.nesting=true -c "user.para.project=$PARA_PROJECT_NAME" -c user.para.setup=pending -d eth0,ipv4.address="$ip"
   fi
   ensure_volume
   attach_volume "$ct"
@@ -687,6 +706,7 @@ cmd_up() {
   stage "Booting. The first run pulls images, so be patient…"
   run_hook boot "$name"
   caddy_sync
+  incus config unset "$ct" user.para.setup
   trap - EXIT
   local urls
   urls="$(ws_urls "$name" "$PARA_DOMAIN" "$PARA_ROUTES" | tr '\n' ' ')"
@@ -779,7 +799,7 @@ cmd_ls() {
   local rows name state project domain ip routes ws
   rows="$(ws_list "$scope")" || die "cannot read the workspace list from incus."
   [ "$names" -eq 1 ] || printf '%-20s %-9s %-16s %-14s %s\n' NAME STATE IP PROJECT URL
-  while IFS=, read -r name state project domain ip routes; do
+  while IFS=, read -r name state project _ domain ip routes; do
     [ -n "$project" ] || continue
     ws="${name#"$CT_PREFIX"}"
     if [ "$names" -eq 1 ]; then
@@ -792,10 +812,12 @@ cmd_ls() {
 }
 
 cmd_sh() {
-  local usage="usage: para sh <name> [-c <command>]  (the command as ONE quoted string)"
-  local name="" cmd="" have_cmd=0
+  local usage="usage: para sh <name> [--no-create] [--no-image-build] [-c <command>]  (the command as ONE quoted string)"
+  local name="" cmd="" have_cmd=0 no_create=0 no_image_build=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
+      --no-create) no_create=1; shift ;;
+      --no-image-build) no_image_build=1; shift ;;
       -c) shift; [ "$#" -gt 0 ] || die "$usage"
           cmd="$1"; have_cmd=1; shift ;;
       -*) die "$usage" ;;
@@ -804,9 +826,11 @@ cmd_sh() {
     esac
   done
   [ -n "$name" ] || die "$usage"
-  require_incus
-  ws_load "$name" || die "no such workspace '$name' (see: para ls)"
-  [ "$ws_state" = RUNNING ] || die "workspace '$name' is $ws_state. Run 'para up $name' first."
+  if interactive; then
+    ensureWorkspace "$name" "$no_create" "$no_image_build"
+  else
+    ensureWorkspace "$name" "$no_create" "$no_image_build" </dev/null >&2
+  fi
   if [ "$have_cmd" -eq 1 ]; then ws_exec "$name" "$cmd"; else ws_exec "$name"; fi
 }
 
@@ -909,6 +933,11 @@ cmd_image_build() {
       *) die "usage: para image build [-i|--from-current]" ;;
     esac
   done
+  build_image "$from_current" 1
+}
+
+build_image() { # build_image <from_current> <replace_image>
+  local from_current="$1" replace_image="$2"
   # Everything the project itself has to get right, checked before the daemon,
   # because an incomplete project env is more useful to hear about than an absent
   # incus.
@@ -925,14 +954,15 @@ cmd_image_build() {
 
   # Script scope, not local: the EXIT trap fires after this function unwinds.
   builder="para-image-build-$PARA_PROJECT_NAME"
-  tmp_alias="para-image-tmp-$PARA_PROJECT_NAME"
+  tmp_alias="para-image-tmp-$PARA_PROJECT_NAME-$$"
+  stage "Creating the builder from '$base'…"
+  # Incus reserves this name atomically. Only its creator may remove it.
+  incus_q init "$base" "$builder" --storage "$PARA_POOL" -c security.nesting=true
   published=0
   trap image_cleanup EXIT
   trap 'echo >&2; warn "interrupted, removing the builder…"; exit 130' INT TERM
 
-  if instance_exists "$builder"; then incus delete -f "$builder"; fi
-  stage "Launching the builder from '$base'…"
-  incus_q launch "$base" "$builder" --storage "$PARA_POOL" -c security.nesting=true
+  incus start "$builder"
   wait_ready "$builder"
   # The build hook runs under bash, and a minimal base may not ship it (or may
   # need its package index refreshed first). `sh` is the one interpreter every
@@ -955,11 +985,11 @@ cmd_image_build() {
   # image_publish snapshots the whole rootfs, and the project's tree is a build
   # input, not something every workspace should find lying around in its image.
   incus exec "$builder" -- rm -rf /opt/.paraspace
-  image_publish "$base"
+  image_publish "$base" "$replace_image"
   # Before the traps are cleared, so an interrupt here is still covered.
   incus delete -f "$builder"
   trap - EXIT INT TERM
-  stage "Image '$PARA_IMAGE_NAME' ready. Now: para up <name>"
+  stage "Image '$PARA_IMAGE_NAME' ready."
 }
 
 # Stop, snapshot, publish to a temp alias, then swap. Each step is deliberate:
@@ -967,13 +997,15 @@ cmd_image_build() {
 # halts; a snapshot because publishing a just-stopped instance races its rootfs
 # settling; a temp alias because publishing over the live alias would leave the
 # box with no image at all if the publish failed.
-image_publish() { # image_publish <base>
+image_publish() { # image_publish <base> <replace_image>
   incus stop -f "$builder"
   incus snapshot create "$builder" publish
   stage "Publishing as '$PARA_IMAGE_NAME'…"
   incus_q publish "$builder/publish" --reuse --alias "$tmp_alias"
   published=1
-  incus image delete "$PARA_IMAGE_NAME" >/dev/null 2>&1 || true
+  # An automatic build may race another publisher. Only an explicit rebuild
+  # can replace an image that now owns the alias.
+  if [ "$2" -eq 1 ]; then incus image delete "$PARA_IMAGE_NAME" >/dev/null 2>&1 || true; fi
   incus image alias rename "$tmp_alias" "$PARA_IMAGE_NAME" \
     || die "the new image is published as '$tmp_alias' but could not be renamed. Recover with: incus image alias rename $tmp_alias $PARA_IMAGE_NAME"
   # What this image was built from, as opposed to what the env names today,
@@ -1087,7 +1119,7 @@ cmd_add() {
   stack_check
   run_configures
   if [ "$fresh" -eq 1 ]; then
-    stage "Next: review .paraspace/, then 'para image build' and 'para up <name>'."
+    stage "Next: review .paraspace/, then run 'para sh ws1'."
   fi
 }
 
@@ -1440,7 +1472,7 @@ doctor_project() {
   # Derived from the checkout, so it is worth showing which repo that came out as.
   if [ -n "$PARA_ORIGIN" ]; then d_ok "origin: $PARA_ORIGIN"; else d_warn "no PARA_ORIGIN, and no git origin here to derive one from, so a hook that clones has nothing to clone"; fi
   if incus image info "$PARA_IMAGE_NAME" >/dev/null 2>&1; then d_ok "image '$PARA_IMAGE_NAME' exists"
-  else d_bad "no image '$PARA_IMAGE_NAME'. Build it with: para image build"; fi
+  else d_warn "no image '$PARA_IMAGE_NAME' yet. The first para sh builds it"; fi
   # A command that shadows an engine verb never runs; the engine verb wins.
   local verb
   while IFS= read -r verb; do
@@ -1502,7 +1534,9 @@ usage() {
 	  down <name>...            stop it (data kept)
 	  rm <name>...              delete it
 	  ls [-a|--all] [--names]   list workspaces, this project's by default
-	  sh <name> [-c <command>]  a shell in the clone, or one command in it
+	  sh <name> [-c <command>]  open a shell or run one command, creating the workspace if needed
+	                            --no-create requires an existing workspace
+	                            --no-image-build requires an existing image for creation
 
 	HOST
 	  caddy <start|stop|status> the para Caddy that serves *.$PARA_DOMAIN
@@ -1572,6 +1606,7 @@ cmd_completions() {
 	    # The catalog rows are "checkmark name"; the name is the last field.
 	    init|add)    COMPREPLY=( $(compgen -W "--list --new $(para add --list 2>/dev/null | awk '{print $NF}')" -- "$cur") ) ;;
 	    ls)          COMPREPLY=( $(compgen -W "--all --names" -- "$cur") ) ;;
+	    sh)          COMPREPLY=( $(compgen -W "--no-create --no-image-build -c $(para ls --names 2>/dev/null)" -- "$cur") ) ;;
 	    # down and rm take any number of workspaces, so complete at every position.
 	    down|rm)     COMPREPLY=( $(compgen -W "$(para ls --names 2>/dev/null)" -- "$cur") ) ;;
 	    # Everything else, including every project command, takes a workspace.

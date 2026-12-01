@@ -38,3 +38,15 @@ test_down_up_resume_and_rm() {
   # rm of an already-absent workspace is a forgiving no-op (teardown relies on it).
   para_do rm "$ws"
 }
+
+test_first_shell_builds_creates_and_resumes() {
+  local ws="$PARA_WS2" img="para-sh-test-$$" out rc=0
+  out="$(printf 'shell input' | PARA_IMAGE_NAME="$img" "$PARA" sh "$ws" -c cat)" || rc=1
+  assert_eq "shell input" "$out" "only the command reads stdin and writes stdout" || rc=1
+  incus image info "$img" >/dev/null || rc=1
+  para_do down "$ws" || rc=1
+  para_do sh "$ws" --no-create --no-image-build -c true || rc=1
+  para_do rm "$ws" || rc=1
+  incus image delete "$img" || rc=1
+  return "$rc"
+}

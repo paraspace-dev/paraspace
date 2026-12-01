@@ -9,8 +9,7 @@ access seed files through `$PARA_LAYER_DIR/skel`. Executables in `commands/`
 become [project commands](./commands.md).
 
 On every `para up`, the resolved layers are pushed into the workspace fresh at
-`~/.paraspace/stack/<layer name>`. Symlinks are followed, so packages installed with
-`npm link` or `bun link` also work. See [Hooks](./hooks.md) for the guest layout.
+`~/.paraspace/stack/<layer name>`. ParaSpace follows symlinks, so locally linked packages also work. See [Hooks](./hooks.md) for the guest layout.
 
 ## The stack file
 
@@ -144,7 +143,7 @@ ${EDITOR:-vi} .paraspace/stack
 para init
 ```
 
-The copy is now project-owned. npm updates do not modify it.
+The project owns this copy. It survives package updates.
 
 ## Configure layers
 

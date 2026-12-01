@@ -26,9 +26,8 @@ at one `PARA_VOLUME` to share auth across them. `para rm` never touches it.
 ## Workspace names are machine-global
 
 A name maps to one `para-<name>` container, so `sh`/`rm`/`down` address it by
-bare name from anywhere with no ambiguity. `para up <name>` refuses a name
-already owned by another project rather than adopting its container, and it
-names the owner.
+bare name. From a project checkout, `para sh` and `para up` refuse a name
+already owned by another project. The error names the owner.
 
 ## Project discovery
 

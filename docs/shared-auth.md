@@ -44,7 +44,7 @@ Add the `git` layer to your project:
 para add git
 ```
 
-During the project's first `para up`, the layer generates a fresh key, prints
+During the project's first workspace setup, the layer generates a fresh key, prints
 it, and **pauses** so you can authorize it:
 
 1. Copy the printed key and add it at your host (e.g.
@@ -64,7 +64,7 @@ para key
 ### Login with `gh`
 
 Add the `gh` layer to guide you through the `gh login` flow during the
-project's first `para up`:
+project's first workspace setup:
 
 ```sh
 para add gh

@@ -41,18 +41,19 @@ onMounted(() => {
     <div
       class="term"
       role="img"
-      aria-label="Terminal session: para up launches isolated workspaces ws1 and ws2, each served at its own https URL"
+      aria-label="Terminal session: para launches isolated workspaces ws1 and ws2, each served at its own https URL"
     >
       <div class="term-bar">
         <span class="dot red" /><span class="dot yellow" /><span class="dot green" />
         <span class="term-title">para</span>
       </div>
       <div class="term-body">
-        <div class="line cmd c1"><span class="typed">para up ws1</span></div>
+        <div class="line cmd c1"><span class="typed">para sh ws1</span></div>
         <div class="line out" style="--d: 1.9s"><span class="ok">✓</span> container launched</div>
         <div class="line out" style="--d: 2.4s"><span class="ok">✓</span> cloned + provisioned</div>
         <div class="line out" style="--d: 2.9s"><span class="arrow">→</span> <span class="url">https://ws1.paraspace.dev</span></div>
-        <div class="line cmd c2"><span class="typed">para up ws2</span></div>
+        <div class="line cmd" style="--d: 3.5s">exit</div>
+        <div class="line cmd c2"><span class="typed">para sh ws2</span></div>
         <div class="line out" style="--d: 5s"><span class="ok">✓</span> container launched</div>
         <div class="line out" style="--d: 5.5s"><span class="arrow">→</span> <span class="url">https://ws2.paraspace.dev</span></div>
         <div class="line cmd c3" style="--d: 6.1s"><span class="cursor" /></div>

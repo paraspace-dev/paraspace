@@ -40,7 +40,7 @@ repository's `.paraspace/` directory defines workspace setup.
 - [Layers](./layers.md) covers layer directories, the stack file, `para add`,
   and customizing a packaged layer.
 - [Publishing plugins](./plugins.md) is for authors who want to ship layers as
-  an npm package (`paraspace-plugin-*`).
+  a Node.js package (`paraspace-plugin-*`).
 - [The image contract](./image.md) says what a base image must provide, and how
   `para image build` builds one.
 - [Workspace URLs](./urls.md) covers dropping the `:8443`, using your own

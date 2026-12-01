@@ -12,7 +12,7 @@ Run project-dependent commands from the project directory or a subdirectory.
 | `para down <name>...` | stop the container(s). Data is kept; `para up` resumes each |
 | `para rm <name>...` | delete the workspace(s). The shared volume is untouched |
 | `para ls [-a\|--all] [--names]` | list this project's workspaces; `--all` spans every project, `--names` prints bare names |
-| `para sh <name> [-c <command>]` | a shell in the clone, or [one command in it](#running-one-command) |
+| `para sh <name> [--no-create] [--no-image-build] [-c <command>]` | a shell in the clone, or [one command in it](#running-one-command) |
 
 `up`, `down`, and `rm` can be rerun. They warn and succeed when the workspace is
 already in the requested state.
@@ -23,6 +23,14 @@ NAME                 STATE     IP               PROJECT        URL
 fix-login            RUNNING   10.62.14.201     myapp          https://fix-login.paraspace.dev
 dark-mode            STOPPED   10.62.14.202     myapp          https://dark-mode.paraspace.dev
 ```
+
+### Opening a workspace
+
+`para sh ws1` enters a running workspace immediately. From the project
+directory it can also resume a stopped workspace or create one, building the
+project image if needed. Use `--no-create` to require an existing workspace.
+This also lets you inspect a running workspace after a setup hook fails.
+Use `--no-image-build` to allow creation only from an existing image.
 
 ### Running one command
 
@@ -42,7 +50,11 @@ interpreting them first. Two caveats:
 - It's a **non-interactive login bash**, so `/etc/profile` and `~/.bash_profile`
   are read but the interactive rc your `skel/` installs is not, and `PATH`
   entries added there are missing. Ask for that shell explicitly if you need it,
-  with `para sh ws1 -c 'zsh -ic "npm test"'`.
+  for example when a test script needs tools from your interactive shell.
+
+  ```sh
+  para sh ws1 -c 'zsh -ic "npm test"'
+  ```
 - A pty is allocated only when para's own stdin *and* stdout are terminals, so
   `-c 'vim …'` works from a terminal while `| tee`, `> file` and `$(…)` stay
   byte-clean. `PARA_NONINTERACTIVE=1` forces the no-pty path.

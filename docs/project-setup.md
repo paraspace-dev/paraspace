@@ -6,7 +6,7 @@ machine is ready.
 
 Install ParaSpace as a project development dependency, so the lockfile pins both
 the engine and the layer code that provisions workspaces. Contributors get both
-from `npm install`, and a globally installed `para`
+when they install the project dependencies, and a globally installed `para`
 [hands off to this copy](./install.md).
 
 ```sh
@@ -94,28 +94,14 @@ PARA_ROUTES="3000, db:8081"
 Any `PARA_*` environment variables defined here are forwarded to all of your
 hooks. See [The env file](./env.md) for every pre-defined setting.
 
-## Build and launch
+## Open the first workspace
 
 ```sh
-para image build
+para sh ws1
 ```
 
-Expect a couple of minutes the first time. Every workspace you create afterwards
-is a clone of that image, so you build again only when you change what goes into
-it, or move to a machine with a different CPU architecture.
-
-```sh
-para up my-feature
-```
-
-`para up` creates the workspace, runs your hooks, and configures its routes.
-
-To list the URL mapping and get a shell inside the workspace:
-
-```sh
-para ls
-para sh my-feature
-```
+The first launch builds the project image, creates the workspace, runs its
+hooks, and opens a shell. To see its URLs, run `para ls` on the host.
 
 With the `git` layer, the first SSH clone may pause after printing a public key.
 See [Shared authentication](./shared-auth.md).
@@ -127,13 +113,13 @@ workspace if needed and reruns setup:
 
 ```sh
 # edit a hook or the env file
-para up my-feature
+para up ws1
 ```
 
 Once a workspace boots, commit `.paraspace/`, `package.json`, and the lockfile
 so every contributor and coding agent gets the same environment. para finds
 `.paraspace/` by walking up from the working directory. On a fresh clone,
-contributors run `npm install` and then `para up`.
+contributors install the dependencies and run `para sh ws1`.
 
 ## What is in `.paraspace/`
 
